@@ -375,6 +375,12 @@
   .dash-item.dash-zero .dash-num{color:#B8B4AA;}
   .dash-note{margin-top:10px;font-size:12px;color:#8A5A1E;background:#FFF6E5;border-radius:8px;padding:6px 8px;line-height:1.5;}
   .dash-note:empty{display:none;}
+  @media screen and (max-height:800px){   /* 矮螢幕:儀錶板縮緊一點,才放得下 */
+    .dash-item{padding:3px 0;}
+    .dash-sec{margin:8px 0 0;}
+    .dash-num{font-size:15px;}
+    .dash-title{font-size:14px;}
+  }
   .rep-tabs{display:flex;gap:8px;margin:10px 0 6px;flex-wrap:wrap;}
   .rep-tabs button{padding:5px 16px;border-radius:16px;border:1px solid var(--line);background:#fff;font-size:13px;cursor:pointer;}
   .rep-tabs button.rep-on{background:#6B7A58;color:#fff;border-color:transparent;}
@@ -1300,7 +1306,7 @@
             <option value="LINE">LINE</option>
             <option value="官網">官網</option>
             <option value="蝦皮">蝦皮</option>
-            <option value="PINKOI">PINKOI</option>
+            <option value="PINKOI">PINKOI</option><option value="MOMO">MOMO</option>
             <option value="其他">其他</option>
           </select>
           <label class="rf-label">訂單編號</label>
@@ -1415,6 +1421,10 @@
     <button class="chan-btn" id="chan-shopee" onclick="selectChannel('shopee')">
       <span class="name">蝦皮</span>
       <span class="tag">可以使用</span>
+    </button>
+    <button class="chan-btn" id="chan-momo" onclick="selectChannel('momo')">
+      <span class="name">MOMO</span>
+      <span class="tag">試用中</span>
     </button>
   </div>
 
@@ -1804,7 +1814,7 @@
           <option value="LINE">LINE</option>
           <option value="官網">官網</option>
           <option value="蝦皮">蝦皮</option>
-          <option value="PINKOI">PINKOI</option>
+          <option value="PINKOI">PINKOI</option><option value="MOMO">MOMO</option>
           <option value="其他">其他</option>
         </select>
         <label class="boss-label">訂單編號</label>
@@ -1880,7 +1890,7 @@
           <button type="button" class="stype-btn" data-ch="line" onclick="setReportProductChannel('line')">LINE</button>
           <button type="button" class="stype-btn" data-ch="shop" onclick="setReportProductChannel('shop')">官網</button>
           <button type="button" class="stype-btn" data-ch="shopee" onclick="setReportProductChannel('shopee')">蝦皮</button>
-          <button type="button" class="stype-btn" data-ch="pinkoi" onclick="setReportProductChannel('pinkoi')">PINKOI</button>
+          <button type="button" class="stype-btn" data-ch="pinkoi" onclick="setReportProductChannel('pinkoi')">PINKOI</button><button type="button" class="stype-btn" data-ch="momo" onclick="setReportProductChannel('momo')">MOMO</button>
         </div>
         <button class="ghost" onclick="exportReportExcel()">匯出 Excel</button>
       </div>
@@ -1918,7 +1928,7 @@
 
 <script>
 const TEST_BUILD = true;   // 測試版(post-test.html)只有這一行是 true,其他完全一樣;測好要換成正式版時,把它改成 false 放回 index.html 即可
-const APP_VERSION = '20261010-69'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261010-70'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -2277,7 +2287,7 @@ function renderReport(){
   }
 
   const periodKeyFn = reportGranularity === 'day' ? (d => d) : (d => d.slice(0,7));
-  const CHANNEL_LABEL2 = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi:'PINKOI'};
+  const CHANNEL_LABEL2 = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi: 'PINKOI', momo: 'MOMO'};
   const seriesKeys = (reportDimension === 'channel' || reportDimension === 'revenue') ? Object.keys(CHANNEL_LABEL2) : CATEGORY_TOTAL_KEYS;
   const seriesLabels = (reportDimension === 'channel' || reportDimension === 'revenue') ? CHANNEL_LABEL2 : SHIP_CATEGORY_LABEL;
 
@@ -2518,7 +2528,7 @@ setInterval(renderTestUi, 1000);   // 登入之後才知道是不是管理者,�
 // 每張訂單一份文件,編號固定是「通路__訂單編號」→ 同一張訂單重複匯入只會存一次,也不會改到已經存的資料。
 // 不存客人的姓名、電話、地址、備註(只留縣市);平台檔案裡的日期、付款、金額、折扣、運費欄位挑出來一起存。
 const CLOUD_ORDERS_COLLECTION = 'daily_orders';
-const CLOUD_CH_LABEL = {line: 'LINE', shop: '官網', shopee: '蝦皮', pinkoi: 'PINKOI'};
+const CLOUD_CH_LABEL = {line: 'LINE', shop: '官網', shopee: '蝦皮', pinkoi: 'PINKOI', momo: 'MOMO'};
 const CLOUD_EXTRA_ALLOW = /日期|時間|date|time|created|paid|付款|金額|總計|合計|小計|折扣|優惠|折價|coupon|discount|運費|shipping|payment|total|price|subtotal|fee|稅|tax|幣|currency|狀態|status/i;
 const CLOUD_EXTRA_DENY = /name|姓名|名稱|address|地址|phone|電話|手機|mail|信箱|收件|買家|客戶|備註|note|remark|留言|刻印|統編|帳號|身分|生日|\bid\b/i;
 const CLOUD_CITIES = ['台北市', '新北市', '桃園市', '台中市', '台南市', '高雄市', '基隆市', '新竹市', '新竹縣', '苗栗縣', '彰化縣', '南投縣', '雲林縣', '嘉義市', '嘉義縣', '屏東縣', '宜蘭縣', '花蓮縣', '台東縣', '澎湖縣', '金門縣', '連江縣'];
@@ -3030,7 +3040,7 @@ function analyzeOrderHistory(docs){
 }
 // 每天每通路對帳:揀貨紀錄的訂單數合計、訂單紀錄的筆數、不重複的訂單數,三個應該一樣;不一樣就列出來,並說明是哪一種
 function reconcileDaily(histDocs, pickDocs){
-  const NORMAL = ['line', 'shop', 'shopee', 'pinkoi'], rows = {};
+  const NORMAL = ['line', 'shop', 'shopee', 'pinkoi', 'momo'], rows = {};
   const row = (date, ch) => { const k = date + '|' + ch; return rows[k] = rows[k] || {date, channel: ch, pick: 0, docs: 0, ids: {}}; };
   pickDocs.forEach(d => { if(d.isHistoricalImport || NORMAL.indexOf(d.channel) < 0) return; row(d.date || '', d.channel).pick += (d.totalOrders || 0); });
   histDocs.forEach(d => { if(NORMAL.indexOf(d.channel) < 0) return; const r = row(d.date || '', d.channel); r.docs++; r.ids[normOrderKey(d.orderId)] = 1; });
@@ -3276,7 +3286,7 @@ async function searchOrderHistory(){
   box.innerHTML = '<div class="resend-empty">搜尋中...</div>';
   await waitForFirebase();
   const {db, collection, query, where, orderBy, limit, getDocs} = window.__fb;
-  const CHANNEL_LABEL3 = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi:'PINKOI'};
+  const CHANNEL_LABEL3 = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi: 'PINKOI', momo: 'MOMO'};
   try{
     // 一般揀貨完成的訂單:只抓最近一批(依確認時間新到舊,最多2000筆)回來,在本機比對關鍵字
     const q = query(collection(db, ORDER_HISTORY_COLLECTION), orderBy('confirmedAt', 'desc'), limit(2000));
@@ -3947,7 +3957,7 @@ let currentChannel = 'line';
 let shopeeShipType = 'next';
 let pinkoiShipType = 'seven';
 
-let channelBatches = {line: null, shop: null, shopee: null, pinkoi: null};
+let channelBatches = {line: null, shop: null, shopee: null, pinkoi: null, momo: null};
 
 // 把目前作用中的批次存進該通路的專屬儲存格,之後切回來還能繼續
 function saveChannelBatch(ch){
@@ -4059,6 +4069,9 @@ function applyChannelUploadUI(ch){
     fileInputEl.accept = '.xlsx,.xls';
     fileInputEl.multiple = true;
     shopeeSelector.style.display = 'block';
+  }else if(ch === 'momo'){
+    desc.textContent = '從 MOMO 供應商後台下載「出貨中_已印單_訂單查詢-第三方物流」的 Excel 檔(.xls),拖進來或點擊選擇。這個檔案有密碼,第一次匯入會請您輸入,之後這台電腦會記住。MOMO 的宅配單是 MOMO 系統印的,這裡只負責檢貨。';
+    fileInputEl.accept = '.xls,.xlsx,.csv';
   }else{
     desc.textContent = '從 PINKOI 賣家後台下載今天的訂單檔,拖進來或點擊選擇。(欄位辨識為初次嘗試,如果卡住麻煩截圖錯誤訊息給我)';
     fileInputEl.accept = '.xlsx,.xls,.csv,.txt';
@@ -4077,6 +4090,7 @@ function selectChannel(ch){
   document.getElementById('chan-shop').classList.toggle('active', ch==='shop');
   document.getElementById('chan-shopee').classList.toggle('active', ch==='shopee');
   document.getElementById('chan-pinkoi').classList.toggle('active', ch==='pinkoi');
+  document.getElementById('chan-momo').classList.toggle('active', ch==='momo');
   applyChannelUploadUI(ch);
   loadChannelBatch(ch);
   saveState();
@@ -4100,7 +4114,7 @@ function selectPinkoiType(t){
 // ===== 頁面切換 =====
 // ===== 出貨核對頁:近 7 天 + 這個月的出貨數據(把每次「確認完成揀貨」的紀錄加總)=====
 let p3ReportDim = 'category', p3ReportRecords = null;
-const REP_CHANNELS = [['line', 'LINE'], ['shop', '官網'], ['shopee', '蝦皮'], ['pinkoi', 'PINKOI'], ['resend', '補寄']];   // 補寄確認完成時也會記一筆(通路 resend),要有這一欄,按通路的合計才會跟按物流一樣
+const REP_CHANNELS = [['line', 'LINE'], ['shop', '官網'], ['shopee', '蝦皮'], ['pinkoi', 'PINKOI'], ['momo', 'MOMO'], ['resend', '補寄']];   // 補寄確認完成時也會記一筆(通路 resend),要有這一欄,按通路的合計才會跟按物流一樣
 function ymdAdd(d, n){ return ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); }
 function repDayLabel(str){ const [y, m, d] = str.split('-').map(Number); return m + '/' + d + '(' + '日一二三四五六'[new Date(y, m - 1, d).getDay()] + ')'; }
 async function fetchPickRecordsRange(fromStr, toStr){
@@ -4184,7 +4198,7 @@ async function getCumulativePickTotals(){
 
 // 揀貨進度的畫面(出貨核對頁和頁面上方「今日出貨進度」那一列共用同一份)
 function pickProgressHtml(sums){
-  const labels = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi:'PINKOI'};
+  const labels = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi: 'PINKOI', momo: 'MOMO'};
   return Object.keys(labels).map(ch=>{
     const s = sums[ch];
     if(!s || s.total === 0){
@@ -4194,14 +4208,14 @@ function pickProgressHtml(sums){
   }).join('');
 }
 function pickProgressDashHtml(sums){
-  const labels = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi:'PINKOI'};
+  const labels = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi: 'PINKOI', momo: 'MOMO'};
   return Object.keys(labels).map(ch => {
     const s = sums[ch], has = s && s.total > 0;
     return '<div class="dash-item' + (has ? '' : ' dash-zero') + '"><div class="dash-row"><span class="dash-name">' + labels[ch] + '</span>' + (has ? '<span class="dash-num dash-ok">' + s.done + ' / ' + s.total + '</span>' : '<span class="dash-num dash-dim">今天還沒確認</span>') + '</div></div>';
   }).join('');
 }
 async function updatePage3PickProgress(){
-  const labels = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi:'PINKOI'};
+  const labels = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi: 'PINKOI', momo: 'MOMO'};
   const rows = ['p3-pickRow', 'p1-pickRow'].map(id => document.getElementById(id)).filter(Boolean);
   if(rows.length === 0) return;
   const loading = Object.keys(labels).map(ch =>
@@ -4269,7 +4283,7 @@ function renderLiveSessions(sessions, cumulative){
   try{ renderCategoryPanel(); }catch(e){}   // 出貨核對頁的「今天預計」跟著即時進度更新
   try{ const ph = pickProgressHtml(cumulative); ['p3-pickRow', 'p1-pickRow'].forEach(id => { const r = document.getElementById(id); if(r) r.innerHTML = ph; }); const dr = document.getElementById('d-pickRow'); if(dr) dr.innerHTML = pickProgressDashHtml(cumulative); }catch(e){}   // 揀貨進度跟著即時更新(不用再多讀一次資料庫)
   try{ refreshCategoryTotals(false); }catch(e){}   // 件數那塊最多每 20 秒重讀一次
-  const labels = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi:'PINKOI'};
+  const labels = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi: 'PINKOI', momo: 'MOMO'};
   const row = document.getElementById('glsRow');
   if(!row) return;
   const todayStr = ymd(new Date());
@@ -4361,7 +4375,7 @@ function printCompactList(html){
 // 列印目前側邊欄顯示的「還缺」清單,方便拿去給補貨的人參考。用標準瀏覽器列印,
 // 印表機選單選熱感應機就可以印(熱感應機在系統裡就是一台一般的印表機,不需要額外設定)。
 function printMissingList(){
-  const labels = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi:'PINKOI'};
+  const labels = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi: 'PINKOI', momo: 'MOMO'};
   const todayStr = ymd(new Date());
   const sessions = latestLiveSessions || {};
   const activeChannels = Object.keys(labels).filter(ch =>
@@ -4412,6 +4426,16 @@ const CHANNEL_GUIDES = {
       {text: '按「開始處理」,系統會自動整理成檢貨單。'}
     ],
     note: '這個通路目前還沒有實際畫面截圖,如果方便提供後台的截圖給開發者,可以把這份教學做得更詳細。'
+  },
+  momo: {
+    title: 'MOMO・操作教學',
+    steps: [
+      {text: '登入 MOMO 供應商後台,到「出貨中」→「已印單」→「訂單查詢-第三方物流」。'},
+      {text: '把訂單下載成 Excel 檔(檔名像「出貨中_已印單_訂單查詢-第三方物流.xls」)。'},
+      {text: '回到這裡選「MOMO」,把檔案拖曳到上傳區,或點擊選擇。這個檔案有密碼,第一次會請您輸入,之後這台電腦會記住。'},
+      {text: '按「開始處理」,下面會出現檢貨單。商品代碼用檔案裡的「原廠編號」,所以要跟 SKU 表的代碼一樣。'}
+    ],
+    note: 'MOMO 的宅配單(宅配通)是 MOMO 系統印的,這裡只負責檢貨,不需要匯出黑貓檔或印標籤。檔案裡看不到收件人地址,姓名也被 MOMO 遮住,這是正常的。'
   },
   pinkoi: {
     title: 'PINKOI・操作教學',
@@ -4551,7 +4575,7 @@ function specialTextHtml(t){ return escapeHtml(t || '').replace(/\n/g, '<br>'); 
 //  2) 在別的通路那一批(這台電腦存的)→ 提醒要先切過去;
 //  3) 已經確認完成揀貨 → 去資料庫的訂單紀錄查,顯示哪天確認、是哪個物流(例如:蝦皮・新竹物流已經檢完貨,老闆才補單);
 //  4) 都查不到 → 明講找不到,請到平台後台搜尋。
-const SPECIAL_CH_LABEL = {line: 'LINE', shop: '官網', shopee: '蝦皮', pinkoi: 'PINKOI'};
+const SPECIAL_CH_LABEL = {line: 'LINE', shop: '官網', shopee: '蝦皮', pinkoi: 'PINKOI', momo: 'MOMO'};
 const SPECIAL_HISTORY_TTL = 60000;
 const specialHistoryCache = {};   // {標準化訂單編號: {found, ch, cat, date, err, loading, at}}
 let specialHistoryLoading = false;
@@ -4572,7 +4596,7 @@ function specialLocateLocal(orderNumber){
   }
   const k = normOrderKey(orderNumber);
   if(!k) return null;
-  for(const ch of ['line', 'shop', 'shopee', 'pinkoi']){
+  for(const ch of ['line', 'shop', 'shopee', 'pinkoi', 'momo']){
     if(ch === currentChannel) continue;
     const b = channelBatches[ch];
     if(!b || !b.parsedItems) continue;
@@ -6367,8 +6391,8 @@ function categorizeShipping(method){
   if(m.includes('超商')) return 'store'; // 無法判斷確切超商品牌時的備援分類
   return 'kerry';
 }
-const SHIP_CATEGORY_LABEL = {kerry:'黑貓', store:'超商(未分類)', sf:'順豐', next:'蝦皮隔日到貨', home:'蝦皮店到家宅配', shop2shop:'蝦皮店到店', family:'全家', seven:'7-11', hct:'新竹物流', intl:'跨境/國際配送'};
-const CATEGORY_TOTAL_KEYS = ['kerry','seven','family','next','home','shop2shop','hct','sf','intl'];
+const SHIP_CATEGORY_LABEL = {kerry:'黑貓', store:'超商(未分類)', sf:'順豐', next:'蝦皮隔日到貨', home:'蝦皮店到家宅配', shop2shop:'蝦皮店到店', family:'全家', seven:'7-11', hct:'新竹物流', intl:'跨境/國際配送', ecan:'宅配通'};
+const CATEGORY_TOTAL_KEYS = ['kerry','seven','family','next','home','shop2shop','hct','sf','intl','ecan'];
 
 // 官網(Shopify)匯出檔:同一張訂單會拆成好幾列,只有第一列有 Name/收件人等欄位,
 // 後面幾列是空的要沿用上面那列的值(表格合併儲存格匯出成CSV常見的樣子)
@@ -6566,6 +6590,8 @@ async function processFile(){
     items = await readShopItems();
   }else if(currentChannel === 'shopee'){
     items = await readShopeeItems();
+  }else if(currentChannel === 'momo'){
+    items = await readMomoItems();
   }else{
     items = await readPinkoiItems();
   }
@@ -6829,6 +6855,120 @@ async function readShopeeItems(file, shipType){
 }
 
 // PINKOI:目前沒有實際檔案可以參考,欄位用彈性關鍵字比對(可能需要之後依實際檔案調整)
+// ===== MOMO(第三方物流):匯入「出貨中_已印單_訂單查詢-第三方物流」的 .xls(有密碼)=====
+// 解開「RC4 CryptoAPI」加密的舊版 Excel(.xls):金鑰用 SHA-1,每 1024 位元組換一次金鑰。密碼錯誤會丟出 err.code = 'BADPASS'。
+async function xlsDecryptRead(XLSX, bytes, password){
+  const sha1 = async b => new Uint8Array(await crypto.subtle.digest('SHA-1', b));
+  const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let p = 0; a.forEach(x => { o.set(x, p); p += x.length; }); return o; };
+  const u32 = n => new Uint8Array([n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255]);
+  const rc4 = (key, len) => { const S = new Uint8Array(256); for(let i = 0; i < 256; i++) S[i] = i; let j = 0;
+    for(let i = 0; i < 256; i++){ j = (j + S[i] + key[i % key.length]) & 255; const t = S[i]; S[i] = S[j]; S[j] = t; }
+    const out = new Uint8Array(len); let a = 0, b = 0;
+    for(let k = 0; k < len; k++){ a = (a + 1) & 255; b = (b + S[a]) & 255; const t = S[a]; S[a] = S[b]; S[b] = t; out[k] = S[(S[a] + S[b]) & 255]; }
+    return out; };
+  const cfb = XLSX.CFB.read(bytes, {type: 'array'});
+  const entry = XLSX.CFB.find(cfb, 'Workbook') || XLSX.CFB.find(cfb, 'Book'); if(!entry) throw new Error('找不到 Workbook');
+  const wb = new Uint8Array(entry.content), dv = new DataView(wb.buffer, wb.byteOffset, wb.byteLength);
+  let pos = 0, fp = -1; while(pos + 4 <= wb.length){ const id = dv.getUint16(pos, true), len = dv.getUint16(pos + 2, true); if(id === 0x2F){ fp = pos; break; } pos += 4 + len; }
+  if(fp < 0) return XLSX.read(bytes, {type: 'array'});   // 沒加密
+  const d = fp + 4, encType = dv.getUint16(d, true), vMajor = dv.getUint16(d + 2, true), vMinor = dv.getUint16(d + 4, true);
+  if(!(encType === 1 && vMinor === 2 && vMajor >= 2 && vMajor <= 4)){ const e = new Error('不支援的加密方式(type ' + encType + ', ' + vMajor + '.' + vMinor + '),請先用 Excel 另存成沒有密碼的 .xlsx'); e.code = 'UNSUPPORTED'; throw e; }
+  let q = d + 6 + 4; const headerSize = dv.getUint32(q, true); q += 4; const keySizeRaw = dv.getUint32(q + 16, true); q += headerSize;
+  const keyBits = keySizeRaw === 0 ? 40 : keySizeRaw;
+  const saltSize = dv.getUint32(q, true); q += 4; const salt = wb.slice(q, q + saltSize); q += saltSize;
+  const encVer = wb.slice(q, q + 16); q += 16; const hashSize = dv.getUint32(q, true); q += 4; const encVerHash = wb.slice(q, q + hashSize);
+  const pw = new Uint8Array(password.length * 2); for(let i = 0; i < password.length; i++){ pw[2 * i] = password.charCodeAt(i) & 255; pw[2 * i + 1] = password.charCodeAt(i) >> 8; }
+  const h0 = await sha1(cat(salt, pw));
+  const keyOf = async block => { const hf = await sha1(cat(h0, u32(block))); if(keyBits === 40){ const k = new Uint8Array(16); k.set(hf.subarray(0, 5)); return k; } return hf.subarray(0, keyBits / 8); };
+  const ks0 = rc4(await keyOf(0), 16 + hashSize); const ver = encVer.map((v, i) => v ^ ks0[i]), verHash = encVerHash.map((v, i) => v ^ ks0[16 + i]);
+  const calc = await sha1(ver); if(!calc.every((v, i) => v === verHash[i])){ const e = new Error('密碼不對'); e.code = 'BADPASS'; throw e; }
+  const PLAIN = new Set([0x809, 0x2F, 0x194, 0x195, 0xE1, 0x196, 0x138]);   // BOF FilePass UsrExcl FileLock InterfaceHdr RRDInfo RRDHead 不加密
+  const ksCache = {}; const ksAt = async b => ksCache[b] || (ksCache[b] = rc4(await keyOf(b), 1024));
+  const out = wb.slice(); pos = 0;
+  while(pos + 4 <= wb.length){
+    const id = dv.getUint16(pos, true), len = dv.getUint16(pos + 2, true), start = pos + 4;
+    if(id === 0x2F){ out[pos] = 0; out[pos + 1] = 0; for(let i = 0; i < len; i++) out[start + i] = 0; }   // 把 FilePass 抹掉,讀檔工具就不會再說有密碼
+    else if(!PLAIN.has(id)){
+      const from = id === 0x85 ? 4 : 0;   // BoundSheet8 前 4 個位元組不加密
+      for(let i = from; i < len; i++){ const p = start + i, ks = await ksAt(Math.floor(p / 1024)); out[p] = wb[p] ^ ks[p % 1024]; }
+    }
+    pos += 4 + len;
+  }
+  return XLSX.parse_xlscfb(out, {type: 'array'});   // 直接把解開的資料流交給 SheetJS(容器裡有一條叫 encryption 的流,它一看到就會說有密碼,所以不能再走容器)
+}
+// 密碼只記在這台電腦的瀏覽器裡(不寫在程式碼裡,因為這份程式是公開在網路上的)
+const MOMO_PW_KEY = 'jeidi_momo_pw_v1';
+async function momoDecryptWithPrompt(buf){
+  let pw = ''; try{ pw = localStorage.getItem(MOMO_PW_KEY) || ''; }catch(e){}
+  for(let tries = 0; tries < 4; tries++){
+    if(!pw){
+      pw = window.prompt(tries === 0 ? 'MOMO 這個檔案有密碼,請輸入密碼(只會記在這台電腦,下次不用再輸入):' : '密碼不對,請再輸入一次(按取消 = 不處理這個檔案):') || '';
+      if(!pw){ showError(['MOMO 檔案有密碼,沒有輸入密碼,所以沒辦法讀取。']); return null; }
+    }
+    try{
+      const wb = await xlsDecryptRead(XLSX, buf, pw);
+      try{ localStorage.setItem(MOMO_PW_KEY, pw); }catch(e){}
+      return wb;
+    }catch(err){
+      if(err && err.code === 'BADPASS'){ try{ localStorage.removeItem(MOMO_PW_KEY); }catch(e){} pw = ''; continue; }
+      showError(['MOMO 檔案解密失敗: ' + (err && err.message || err)]); return null;
+    }
+  }
+  showError(['密碼輸入錯誤太多次,請確認密碼後再試一次。']); return null;
+}
+async function readMomoItems(){
+  let rows = null;
+  try{
+    const buf = new Uint8Array(await readArrayBuffer(currentFile));
+    let wb = null;
+    try{ wb = XLSX.read(buf, {type: 'array'}); }
+    catch(err){
+      if(!/password/i.test(String(err && err.message))) throw err;
+      wb = await momoDecryptWithPrompt(buf);
+      if(!wb) return null;
+    }
+    rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, defval: ''});
+  }catch(err){
+    showError(['讀取 MOMO 檔案失敗: ' + (err && err.message || err)]);
+    return null;
+  }
+  if(!rows || rows.length < 2){ showError(['MOMO 檔案裡沒有找到資料列,請確認檔案內容。']); return null; }
+  const norm = v => String(v == null ? '' : v).replace(/\s+/g, '');
+  const headers = rows[0].map(norm), at = name => headers.indexOf(norm(name));
+  const oI = at('訂單編號'), shI = at('出貨單號'), trI = at('配送編號'), skuI = at('原廠編號'), pnI = at('品號'), nmI = at('品名'), spI = at('單品詳細'), qI = at('數量'),
+        rcI = at('收件人姓名'), dtI = at('預計出貨日'), bxI = at('併箱編號'), tyI = at('訂單類別'), nteI = at('宅單備註'), msgI = at('配送訊息');
+  const missing = [];
+  if(oI === -1) missing.push('訂單編號'); if(nmI === -1) missing.push('品名'); if(qI === -1) missing.push('數量'); if(skuI === -1 && pnI === -1) missing.push('原廠編號(或品號)');
+  if(missing.length){
+    showError(['在這份 MOMO 檔案裡找不到以下欄位: ' + missing.join('、'), '請確認下載的是「出貨中_已印單_訂單查詢-第三方物流」那個檔案,沒有被改過欄位名稱。']);
+    return null;
+  }
+  const dataRows = rows.slice(1).filter(r => r.some(c => String(c).trim() !== ''));
+  const val = (r, i) => i !== -1 ? String(r[i] == null ? '' : r[i]).trim() : '';
+  // 同一個「出貨單號」(同一個包裹)的多列商品,合成同一張檢貨卡:用這個包裹第一列的訂單編號當卡片編號
+  const firstOrderOfShip = {};
+  dataRows.forEach(r => { const sh = val(r, shI), o = cleanId(r[oI]); if(sh && !(sh in firstOrderOfShip)) firstOrderOfShip[sh] = o; });
+  rawHeaders = rows[0];
+  return dataRows.map(r => {
+    const sh = val(r, shI), orderNo = cleanId(r[oI]), baseName = val(r, nmI), spec = val(r, spI);
+    let itemName = spec && spec !== baseName ? baseName + ' - ' + spec : baseName;
+    const notes = [];
+    const note1 = val(r, nteI), note2 = val(r, msgI), ty = val(r, tyI), box = val(r, bxI);
+    if(note1) notes.push('宅單備註:' + note1); if(note2) notes.push(note2); if(ty && ty !== '一般訂單') notes.push('訂單類別:' + ty); if(box && box !== '0') notes.push('併箱編號:' + box);
+    if(notes.length) itemName += '【' + notes.join(';') + '】';
+    return {
+      orderId: (sh && firstOrderOfShip[sh]) || orderNo,
+      name: val(r, rcI) || orderNo,
+      phone: '', address: '', custText: '', hasCust: false,
+      itemName: itemName, price: 0, qty: toNum(r[qI], 1), subtotal: 0,
+      sku: val(r, skuI) || val(r, pnI),
+      rawRow: r,
+      shippingCategory: 'ecan',   // 宅配通(MOMO 的宅配單是 MOMO 系統印的)
+      momoOrderNo: orderNo, momoShipNo: sh, momoTrack: val(r, trI), momoShipDate: val(r, dtI)
+    };
+  });
+}
+
 async function readPinkoiItems(){
   const fname = currentFile.name.toLowerCase();
   let rows = null;
@@ -7052,7 +7192,7 @@ function isChannelBatchIncomplete(ch){
   return false;
 }
 
-const CHANNEL_BTN_IDS = {line:'chan-line', shop:'chan-shop', shopee:'chan-shopee', pinkoi:'chan-pinkoi'};
+const CHANNEL_BTN_IDS = {line:'chan-line', shop:'chan-shop', shopee:'chan-shopee', pinkoi:'chan-pinkoi', momo:'chan-momo'};
 function updateChannelButtonAlerts(){
   Object.keys(CHANNEL_BTN_IDS).forEach(ch=>{
     const btn = document.getElementById(CHANNEL_BTN_IDS[ch]);
@@ -7097,6 +7237,7 @@ function restoreState(){
     document.getElementById('chan-shop').classList.toggle('active', currentChannel==='shop');
     document.getElementById('chan-shopee').classList.toggle('active', currentChannel==='shopee');
     document.getElementById('chan-pinkoi').classList.toggle('active', currentChannel==='pinkoi');
+  document.getElementById('chan-momo').classList.toggle('active', currentChannel==='momo');
     document.getElementById('shopeeTypeSelector').style.display = currentChannel==='shopee' ? 'block' : 'none';
     document.getElementById('pinkoiTypeSelector').style.display = currentChannel==='pinkoi' ? 'block' : 'none';
     applyChannelUploadUI(currentChannel);   // 說明文字、能選的檔案類型、LINE 提醒,也要跟著還原的通路走
@@ -7397,7 +7538,7 @@ function extractOrderDate(orderId, channel){
       const mm = parseInt(m[2],10), dd = parseInt(m[3],10);
       if(mm>=1 && mm<=12 && dd>=1 && dd<=31) return m[2] + '/' + m[3];
     }
-  }else if(channel === 'shopee'){
+  }else if(channel === 'shopee' || channel === 'momo'){   // 蝦皮、MOMO 的訂單編號開頭是 年月日(兩位數年)
     const m = id.match(/^(\d{2})(\d{2})(\d{2})/);
     if(m){
       const mm = parseInt(m[2],10), dd = parseInt(m[3],10);
@@ -7505,7 +7646,7 @@ function renderPickList(){
     if(notes.length > 0) cardClass += ' pick-card-alert';
     if(hasOverQty) cardClass += ' pick-card-highqty';
     const shipCat = its[0].shippingCategory;
-    const CHANNEL_LABEL = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi:'PINKOI'};
+    const CHANNEL_LABEL = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi: 'PINKOI', momo: 'MOMO'};
     const shipTag = shipTagHtml(its, idx);
     const orderDate = extractOrderDate(oid, currentChannel);
     const orderBadge = (name !== oid)
@@ -8007,7 +8148,7 @@ function printRemainingList(){
     alert('這批目前沒有還剩要出貨的商品。');
     return;
   }
-  const label = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi:'PINKOI'}[currentChannel] || currentChannel;
+  const label = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi: 'PINKOI', momo: 'MOMO'}[currentChannel] || currentChannel;
   const totalQty = rows.reduce((sum, r) => sum + r.qty, 0);
   const now = new Date();
   printCompactList(buildCompactPrintHtml(
@@ -8120,7 +8261,7 @@ function confirmPickProgress(){
   if(!specialCheckBeforeDone(doneIdx, true)) return;
   channelProgress[currentChannel] = {total, done, time: new Date()};
   const note = document.getElementById('pickConfirmNote');
-  const label = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi:'PINKOI'}[currentChannel] || currentChannel;
+  const label = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi: 'PINKOI', momo: 'MOMO'}[currentChannel] || currentChannel;
 
   const rec = recordDoneCards(doneCards);
   const doneOrderIds = rec.doneOrderIds;
@@ -8231,7 +8372,7 @@ function renderResult(){
     document.getElementById('sfPanel').style.display = 'none';
   }
 
-  const homeDeliveryShown = (currentChannel === 'shopee' || currentChannel === 'pinkoi') ? 'none' : 'block';
+  const homeDeliveryShown = (currentChannel === 'shopee' || currentChannel === 'pinkoi' || currentChannel === 'momo') ? 'none' : 'block';
   document.getElementById('kerryDownloadItem').style.display = homeDeliveryShown;
   document.getElementById('postDownloadItem').style.display = homeDeliveryShown;
   document.getElementById('carrierDefaultBox').style.display = homeDeliveryShown;
@@ -8287,7 +8428,7 @@ function copyIslandReason(btn){ return islandCopy(btn, ISLAND_CANCEL_REASON, '�
 function deleteIslandOrder(btn){
   const oid = btn.dataset.oid, its = parsedItems.filter(it => it.orderId === oid);
   if(its.length === 0){ renderIslandPanel(); return; }
-  const chLabel = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi:'PINKOI'}[currentChannel] || '平台';
+  const chLabel = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi: 'PINKOI', momo: 'MOMO'}[currentChannel] || '平台';
   const proceed = confirm('【防呆確認】\n\n' + its[0].name + '(' + oid + ')\n\n這張訂單你已經先到 ' + chLabel + ' 取消了嗎?\n\n按「確定」= 已經取消了,現在把它從這批完全移除(檢貨單、黑貓檔案、郵局檔案都不會再有它,沒辦法復原)。\n按「取消」= 還沒取消,先不要刪,請先到 ' + chLabel + ' 取消。');
   if(!proceed) return;
   const idx = pickOrderGroups.findIndex(g => g && g[0] && g[0].orderId === oid);
@@ -8533,7 +8674,7 @@ function orderWeightInfo(its){
 function shipTagHtml(its, idx){
   const shipCat = its[0].shippingCategory;
   if(!shipCat && !isHomeDeliveryItem(its[0])) return '';
-  const CH = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi:'PINKOI'};
+  const CH = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi: 'PINKOI', momo: 'MOMO'};
   if(!isHomeDeliveryItem(its[0])) return '<span class="pc-ship-tag pc-ship-' + shipCat + '">' + CH[currentChannel] + '・' + SHIP_CATEGORY_LABEL[shipCat] + '</span>';
   const c = orderCarrier(its);
   let wt = '';
