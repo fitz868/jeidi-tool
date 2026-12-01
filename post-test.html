@@ -406,7 +406,10 @@
   .lf-tools .lf-btn{margin-left:6px;}
   .lf-st{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;cursor:pointer;user-select:none;}
   .lf-stt b{font-size:14.5px;}
-  .lf-stn{color:var(--ink-soft);font-size:12.5px;margin-left:6px;}
+  .lf-stn{display:block;color:var(--ink-soft);font-size:13px;margin-top:2px;line-height:1.6;}
+  .lf-actarea{margin:6px 0 2px;}
+  .lf-actrow{margin:4px 0;}
+  .lf-nobody .lf-st{cursor:default;}
   .lf-chev{color:var(--ink-soft);transition:transform .15s;font-size:14px;line-height:1.7;padding:0 4px;}
   .lf-step.lf-closed .lf-chev{transform:rotate(-90deg);}
   .lf-step.lf-closed .lf-body{display:none;}
@@ -1556,24 +1559,22 @@
       <div class="lf-guide" id="lfGuidePost">
         <div class="lf-gh"><h3>📮 郵局怎麼做(8 步)</h3><span class="lf-tools"><button class="lf-btn" onclick="lfAllSteps('post', true)">全部收合</button><button class="lf-btn" onclick="lfAllSteps('post', false)">全部展開</button></span></div>
         <ol>
-          <li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>列印地址標籤</b><span class="lf-stn">(先把缺貨、明天出的標好,這兩種不會放進匯出檔)</span></span><span class="lf-chev">▾</span></div><div class="lf-body">
-            <span class="lf-line">a. 先按這顆,下載匯入檔:<button class="lf-act" id="lfDlPost" onclick="downloadPostXlsx()">⬇ 下載「郵政軟體匯入檔」</button><span class="lf-hint" id="lfPostHint"></span></span>
+          <li class="lf-step lf-closed"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>列印地址標籤</b><span class="lf-stn">先把缺貨、明天出的標好(這兩種不會放進匯出檔),再按下面兩顆。<b>匯出要在「確認完成揀貨」之前</b>(確認後的訂單會從清單消失)。</span></span><span class="lf-chev">▾</span></div><div class="lf-actarea"><div class="lf-actrow"><button class="lf-act" id="lfDlPost" onclick="downloadPostXlsx()">⬇ 下載「郵政軟體匯入檔」</button><span class="lf-hint" id="lfPostHint"></span></div>
             <div class="gift-note no-print" id="lfNoteS1" style="display:none;"></div>
-            <span class="lf-line">b. 打開郵政軟體:<button class="lf-act" id="lfOpenSw" onclick="lfOpenPostSoftware()">🖥 打開郵政軟體</button><span class="lf-hint" id="lfOpenHint">沒反應?第一次要先做一次性設定(在下面)</span></span>
-            <details class="wt-details no-print" id="lfLaunchHelp"><summary>第一次用才需要:讓這顆按鈕能打開電腦裡的軟體(一次性設定)</summary><div style="font-size:13px;line-height:1.9;color:var(--ink-soft);padding:8px 2px;">網頁沒辦法直接打開電腦裡的程式,所以每台要用的電腦要做<b>一次</b>設定:<br>
+            <div class="lf-actrow"><button class="lf-act" id="lfOpenSw" onclick="lfOpenPostSoftware()">🖥 打開郵政軟體</button><span class="lf-hint" id="lfOpenHint">沒反應?第一次要先做一次性設定(展開這一步,在最下面)</span></div></div><div class="lf-body"><span class="lf-line">a. 在軟體上排按<b>「B.外部交寄資料匯入」</b>(紅框)。</span>
+            <img class="lf-shot" data-shot="menuB" alt="主畫面:上排的 B.外部交寄資料匯入">
+            <span class="lf-line">b. 照下圖:<b>❶ 郵件種類選「普掛函件」</b>;<b>❷ 交寄日期要是今天</b>(它會停在上次的日期,不改的話執據和郵費單的日期都會錯);❸ 按「瀏覽」選剛下載的檔案;❹ 按「3.開啟檔案」;❺ 按「4.開始轉換」。</span>
+            <img class="lf-shot" data-shot="importWin" alt="外部交寄資料匯入視窗">
+            <span class="lf-line">c. 跳出「產生 3+3 郵遞區號」視窗:❶ 按「批次產生郵遞區號」(有紅色格子就是還沒產生),❷ 再按「儲存離開」。</span>
+            <img class="lf-shot" data-shot="zip33" alt="產生 3+3 郵遞區號視窗">
+            <details class="wt-details no-print" id="lfPostHelp"><summary>第一次用才需要:「匯入格式設定」怎麼填</summary><div style="font-size:13px;line-height:1.9;color:var(--ink-soft);padding:8px 2px;">在匯入視窗按「匯入格式設定」:勾「含欄位名稱」(第一列是標題),欄位對照填 <b>收件人名稱=0、地址=1、郵遞區號=2、電話=3、手機=4、件數=5、銷貨單編號=6、內裝物品=7、備註=8、重量=9</b>;其他欄位(長、寬、高、保價金額、品名、申報價值、淨重、數量、原產地…)<b>全部填 -1</b>,沒填 -1 會跳出「不是有效的整數」。設定一次之後,系統會記住,下次直接選「格式一」。</div></details>
+            <details class="wt-details no-print" id="lfLaunchHelp"><summary>第一次用才需要:讓「打開郵政軟體」能打開電腦裡的軟體(一次性設定)</summary><div style="font-size:13px;line-height:1.9;color:var(--ink-soft);padding:8px 2px;">網頁沒辦法直接打開電腦裡的程式,所以每台要用的電腦要做<b>一次</b>設定:<br>
               1. <button class="lf-act" onclick="lfDownloadLaunchSetup()">⬇ 下載設定檔</button>(Chrome 可能會說「這類檔案可能有害」,選「保留」)。<br>
               2. 雙擊下載好的檔案。它會<b>自己去找桌面上指到郵政軟體的捷徑</b>(找不到會請您自己選程式檔),然後只在「目前使用者」的登錄檔新增一個啟動項,<b>不需要系統管理員</b>。<br>
               3. 跳出「設定完成」之後,回來按「🖥 打開郵政軟體」。第一次 Chrome 會問要不要開啟,選「<b>一律允許</b>」。<br>
               不想用了:<button class="lf-btn" onclick="lfDownloadLaunchRemove()">下載移除檔</button>雙擊就會移除。
-              <details style="margin-top:6px;"><summary>這個檔案做了什麼(給懂的人看)</summary><pre class="lf-pre" id="lfLaunchPre"></pre></details></div></details>
-            <span class="lf-line">c. 在軟體上排按<b>「B.外部交寄資料匯入」</b>(紅框)。</span>
-            <img class="lf-shot" data-shot="menuB" alt="主畫面:上排的 B.外部交寄資料匯入">
-            <span class="lf-line">d. 照下圖:<b>❶ 郵件種類選「普掛函件」</b>;<b>❷ 交寄日期要是今天</b>(它會停在上次的日期,不改的話執據和郵費單的日期都會錯);❸ 按「瀏覽」選剛下載的檔案;❹ 按「3.開啟檔案」;❺ 按「4.開始轉換」。</span>
-            <img class="lf-shot" data-shot="importWin" alt="外部交寄資料匯入視窗">
-            <span class="lf-line">e. 跳出「產生 3+3 郵遞區號」視窗:❶ 按「批次產生郵遞區號」(有紅色格子就是還沒產生),❷ 再按「儲存離開」。</span>
-            <img class="lf-shot" data-shot="zip33" alt="產生 3+3 郵遞區號視窗">
-            <details class="wt-details no-print" id="lfPostHelp"><summary>第一次用才需要:「匯入格式設定」怎麼填</summary><div style="font-size:13px;line-height:1.9;color:var(--ink-soft);padding:8px 2px;">在匯入視窗按「匯入格式設定」:勾「含欄位名稱」(第一列是標題),欄位對照填 <b>收件人名稱=0、地址=1、郵遞區號=2、電話=3、手機=4、件數=5、銷貨單編號=6、內裝物品=7、備註=8、重量=9</b>;其他欄位(長、寬、高、保價金額、品名、申報價值、淨重、數量、原產地…)<b>全部填 -1</b>,沒填 -1 會跳出「不是有效的整數」。設定一次之後,系統會記住,下次直接選「格式一」。</div></details></div></li>
-<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>配號、存成 PDF</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body">
+              <details style="margin-top:6px;"><summary>這個檔案做了什麼(給懂的人看)</summary><pre class="lf-pre" id="lfLaunchPre"></pre></details></div></details></div></li>
+<li class="lf-step lf-closed"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>配號、存成 PDF</b><span class="lf-stn">在軟體裡操作,印出「地址標籤 PDF」和「大宗執據 PDF」(展開看每一步的畫面)。</span></span><span class="lf-chev">▾</span></div><div class="lf-body">
             <span class="lf-line">a. 回主畫面按<b>「3.普通掛號函件」</b>(紅框)。</span>
             <img class="lf-shot" data-shot="menu3" alt="主畫面:3.普通掛號函件">
             <span class="lf-line">b. <b>❶ 按「配號」→ ❷ 按「全部列印」</b>。</span>
@@ -1582,7 +1583,7 @@
             <img class="lf-shot" data-shot="printDlg" alt="列印視窗:Microsoft Print to PDF">
             <span class="lf-line">d. 再切到<b>❶「編輯郵件內容」→ ❷ 按「列印大宗執據」</b>,一樣印成 PDF 存檔。這個是<b>大宗執據 PDF</b>。</span>
             <img class="lf-shot" data-shot="editTab" alt="編輯郵件內容:列印大宗執據"></div></li>
-<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>把兩個 PDF 放進來</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body">軟體存好的「地址標籤」和「大宗執據」,各放進對應的框(拖進來,或點框選檔案),再按「確認」。放反了沒關係,我會幫您對調。
+<li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>把兩個 PDF 放進來</b><span class="lf-stn">軟體存好的「地址標籤」和「大宗執據」,各放進對應的框,再按「確認」。放反了沒關係,我會幫您對調。</span></span></div><div class="lf-actarea">
             <div class="lf-drops">
               <div class="lf-drop" id="lfDropLabel">📄 地址標籤 PDF<small id="lfNameLabel">拖進來,或點這裡選檔案</small></div>
               <div class="lf-drop" id="lfDropReceipt">📄 大宗執據 PDF<small id="lfNameReceipt">拖進來,或點這裡選檔案</small></div>
@@ -1590,23 +1591,23 @@
             <input type="file" id="lfInLabel" accept=".pdf,application/pdf" style="display:none;"><input type="file" id="lfInReceipt" accept=".pdf,application/pdf" style="display:none;">
             <button class="guide-btn" id="lfConfirm" disabled>確認</button><span class="lf-hint" id="lfConfirmHint">還缺:地址標籤 PDF、大宗執據 PDF</span>
             <div class="gift-note no-print" id="lfNoteS3" style="display:none;"></div></div></li>
-<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>印出來</b><span class="lf-stn">(第 3 步按「確認」之後,可以印的東西就會出現在這裡)</span></span><span class="lf-chev">▾</span></div><div class="lf-body">
+<li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>印出來</b><span class="lf-stn">第 3 步按「確認」之後,可以印的東西就會出現在下面。</span></span></div><div class="lf-actarea">
             <div id="lfStep4"><div class="lf-wait">⏳ 還沒按「確認」。</div></div>
             <div class="gift-note no-print" id="lfNoteS4" style="display:none;"></div></div></li>
-<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>開始包貨</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body"></div></li>
-<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>回報 LINE</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body">到「出貨回報」頁,<b>把今天的檔案一次丟進同一個框</b>:LINE 下載的回填範本(一定要)、黑貓追蹤檔、郵局執據(第 3 步放過的已記住,不用再放)。我會<b>自己判斷哪個是哪個、自己配對</b>;<b>黑貓、郵局不一定都要有</b>(那天沒有黑貓、或沒有郵局都可以),沒配對到的單不會放進回報檔。 <button class="lf-btn" onclick="goLineReport('post')">前往出貨回報 →</button></div></li>
-<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>蓋章</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body">特約郵件郵費單 <b>4 張都要蓋「收發章」</b>(紅色印泥)。</div></li>
-<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>寄送郵局</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body">貼好標籤的包裹,連同大宗執據和蓋好章的郵費單,帶去郵局。</div></li>
+<li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>開始包貨</b><span class="lf-stn">包好之後,到下面的檢貨單把卡片勾完,按「確認完成揀貨」。一定要在第 1 步下載匯入檔<b>之後</b>(確認後的訂單會從清單消失,就匯不出去了)。</span></span></div></li>
+<li class="lf-step lf-closed"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>回報 LINE</b><span class="lf-stn">到「出貨回報」頁,把今天的檔案一次丟進同一個框(郵局、黑貓不一定都要有)。</span></span><span class="lf-chev">▾</span></div><div class="lf-actarea"><div class="lf-actrow"><button class="lf-act" onclick="goLineReport('post')">📤 前往出貨回報</button></div></div><div class="lf-body">LINE 下載的回填範本(一定要)、黑貓追蹤檔、郵局執據(第 3 步放過的已記住,不用再放),<b>一次丟進同一個框</b>。我會<b>自己判斷哪個是哪個、自己配對</b>;<b>黑貓、郵局不一定都要有</b>(那天沒有黑貓、或沒有郵局都可以),沒配對到的單不會放進回報檔。</div></li>
+<li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>蓋章</b><span class="lf-stn">特約郵件郵費單 4 張都要蓋「收發章」(紅色印泥)。</span></span></div></li>
+<li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>寄送郵局</b><span class="lf-stn">貼好標籤的包裹,連同大宗執據和蓋好章的郵費單,帶去郵局。</span></span></div></li>
         </ol>
       </div>
       <div class="lf-guide" id="lfGuideKerry" style="display:none;">
         <div class="lf-gh"><h3>🐈‍⬛ 黑貓怎麼做(5 步)</h3><span class="lf-tools"><button class="lf-btn" onclick="lfAllSteps('kerry', true)">全部收合</button><button class="lf-btn" onclick="lfAllSteps('kerry', false)">全部展開</button></span></div>
         <ol>
-          <li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>檢貨</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body">下面每張卡片勾好。貨還沒備齊的按「缺貨」,今天不寄的按「明天出」(這兩種不會放進匯出檔)。全部勾完,按下面的「確認完成揀貨」。</div></li>
-<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>下載匯入檔</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body"><button class="lf-act" id="lfDlKerry" onclick="downloadKerryCSV()">⬇ 下載「黑貓匯入檔」</button><span class="lf-hint" id="lfKerryHint"></span><div class="gift-note no-print" id="lfNoteK" style="display:none;"></div></div></li>
-<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>黑貓官方系統</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body">匯入這個檔案,列印物流單,貼在包裹上。<span class="lf-sub">離島地址的單,先看下面的提示:黑貓不送離島,要先到 LINE 取消。</span></div></li>
-<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>交給黑貓</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body">黑貓平日來收;週六、週日不收,週一一起收。</div></li>
-<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>回報 LINE</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body">黑貓系統匯出「追蹤檔」(CSV)。到「出貨回報」頁,<b>把今天的檔案一次丟進同一個框</b>:LINE 下載的回填範本(一定要)、黑貓追蹤檔(.csv)、郵局執據(今天有郵局的單才需要)。我會<b>自己判斷哪個是哪個、自己配對</b>;<b>黑貓、郵局不一定都要有</b>(那天沒有黑貓、或沒有郵局都可以),沒配對到的單不會放進回報檔。 <button class="lf-btn" onclick="goLineReport('kerry')">前往出貨回報 →</button></div></li>
+          <li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>下載匯入檔</b><span class="lf-stn">先把缺貨、明天出的標好(這兩種不會放進匯出檔),再按下面這顆。<b>匯出要在「確認完成揀貨」之前</b>(確認後的訂單會從清單消失)。</span></span></div><div class="lf-actarea"><div class="lf-actrow"><button class="lf-act" id="lfDlKerry" onclick="downloadKerryCSV()">⬇ 下載「黑貓匯入檔」</button><span class="lf-hint" id="lfKerryHint"></span></div><div class="gift-note no-print" id="lfNoteK" style="display:none;"></div></div></li>
+          <li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>黑貓官方系統</b><span class="lf-stn">匯入這個檔案,列印物流單,貼在包裹上。離島地址的單,先看下面的提示:黑貓不送離島,要先到 LINE 取消。</span></span></div></li>
+          <li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>檢貨、包貨</b><span class="lf-stn">下面每張卡片勾好,包好貨。全部勾完,按下面的「確認完成揀貨」(一定要在上一步下載匯入檔<b>之後</b>)。</span></span></div></li>
+          <li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>交給黑貓</b><span class="lf-stn">黑貓平日來收;週六、週日不收,週一一起收。</span></span></div></li>
+          <li class="lf-step lf-closed"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>回報 LINE</b><span class="lf-stn">黑貓系統匯出「追蹤檔」(CSV),到「出貨回報」頁,跟今天的其他檔案一起丟進同一個框。</span></span><span class="lf-chev">▾</span></div><div class="lf-actarea"><div class="lf-actrow"><button class="lf-act" onclick="goLineReport('kerry')">📤 前往出貨回報</button></div></div><div class="lf-body">LINE 下載的回填範本(一定要)、黑貓追蹤檔、郵局執據(第 3 步放過的已記住,不用再放),<b>一次丟進同一個框</b>。我會<b>自己判斷哪個是哪個、自己配對</b>;<b>黑貓、郵局不一定都要有</b>(那天沒有黑貓、或沒有郵局都可以),沒配對到的單不會放進回報檔。</div></li>
         </ol>
       </div>
     </div>
@@ -2090,8 +2091,8 @@
 </div>
 
 <script>
-const TEST_BUILD = true;   // 測試版(post-test.html)只有這一行是 true,其他完全一樣;測好要換成正式版時,把它改成 false 放回 index.html 即可
-const APP_VERSION = '20261010-77'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const TEST_BUILD = true;   // 測試版(post-test.html)是 true;正式版(index.html)只有這一行是 false,其他完全一樣。要改功能,先改這份測試好,再把這一行改成 false 變成正式版
+const APP_VERSION = '20261010-79'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -8484,6 +8485,7 @@ function confirmPickProgress(){
   // 最後一道關:被確認完成的訂單裡,還有「特殊訂單」指示沒標記已處理 → 先問一次(避免沒看到就出貨了)
   const doneIdx = doneCards.map(c => parseInt(c.id.replace('pick-card-', ''), 10)).filter(n => !isNaN(n));
   if(!specialCheckBeforeDone(doneIdx, true)) return;
+    if(!lfExportCheckBeforeConfirm(doneIdx)) return;   // 還沒匯出的郵局、黑貓單,確認之前先提醒
   channelProgress[currentChannel] = {total, done, time: new Date()};
   const note = document.getElementById('pickConfirmNote');
   const label = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi: 'PINKOI', momo: 'MOMO'}[currentChannel] || currentChannel;
@@ -8965,7 +8967,7 @@ function renderWeightTable(){
 // ===== LINE 流程(郵局測試版):第 1 步匯入 → 分成「郵局」「黑貓」兩大塊,各有操作指南(含回報) =====
 // 做法:不改原本的檢貨單、匯出、回報,只是把「郵局 / 黑貓」篩選變成兩個大分頁,並在 LINE 通路把不必要的資訊藏起來(body 加上 line-flow)。其他通路完全不受影響。
 var lineTab = 'post', lineFlowKey = '';   // 用 var:頁面載入時如果有存好的進度,更新函式可能比這一行更早被呼叫,let 會出錯
-function isLineFlow(){ return TEST_BUILD && currentChannel === 'line'; }
+function isLineFlow(){ return currentChannel === 'line'; }   // LINE 通路就用新的「郵局 / 黑貓」流程(正式版、測試版都一樣)
 function setLineTab(t){
   lineTab = t === 'kerry' ? 'kerry' : 'post';
   document.body.classList.toggle('lf-tab-post', lineTab === 'post'); document.body.classList.toggle('lf-tab-kerry', lineTab === 'kerry');
@@ -9072,14 +9074,12 @@ function lfRenderStep4(){
 function lfOpenPdf(kind){ const u = lfPdf.urls[kind]; if(!u) return; window.open(u, '_blank'); const n = document.getElementById('lfNoteS4'); if(n){ n.innerHTML = '已在新分頁開啟。請在那個分頁按 <b>Ctrl + P</b> 列印(' + (kind === 'label' ? '放標籤紙' : 'A4 印 2 份') + ')。'; n.style.display = 'block'; n.style.borderColor = ''; } }
 function lfDownloadPdf(kind){ const u = lfPdf.urls[kind], f = lfPdf[kind]; if(!u || !f) return; const a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
 setTimeout(() => { lfInitShots(); lfInitSteps(); lfInitLaunch(); lfWireStep3(); p2WireAll(); updateLineFlow(); }, 0);   // 頁面一打開就接好圖片和第 3 步的框
-// ===== 步驟可以縮放(記得上次收了哪些)=====
-const LF_CLOSED_KEY = 'jeidi_lf_closed_v1';
-function lfGuideKey(li){ const g = li.closest('.lf-guide'); return g && g.id === 'lfGuideKerry' ? 'kerry' : 'post'; }
-function lfClosedLoad(){ try{ const o = JSON.parse(localStorage.getItem(LF_CLOSED_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; }catch(e){ return {}; } }
-function lfClosedSave(){ try{ const o = {}; ['post', 'kerry'].forEach(k => { const ol = document.querySelector(k === 'post' ? '#lfGuidePost > ol' : '#lfGuideKerry > ol'); if(ol) o[k] = [...ol.children].map(li => li.classList.contains('lf-closed')); }); localStorage.setItem(LF_CLOSED_KEY, JSON.stringify(o)); }catch(e){} }
-function lfToggleStep(li){ li.classList.toggle('lf-closed'); lfClosedSave(); }
-function lfAllSteps(key, closed){ const ol = document.querySelector(key === 'kerry' ? '#lfGuideKerry > ol' : '#lfGuidePost > ol'); if(!ol) return; [...ol.children].forEach(li => li.classList.toggle('lf-closed', !!closed)); lfClosedSave(); }
-function lfInitSteps(){ const o = lfClosedLoad(); ['post', 'kerry'].forEach(k => { const ol = document.querySelector(k === 'post' ? '#lfGuidePost > ol' : '#lfGuideKerry > ol'); if(!ol || !Array.isArray(o[k])) return; [...ol.children].forEach((li, i) => li.classList.toggle('lf-closed', !!o[k][i])); }); }
+// ===== 步驟可以縮放:一開始就全部收合。有動作的步驟(下載、放檔案、確認、可印的東西、前往回報),動作的東西永遠看得到,只有說明和截圖會收起來 =====
+const LF_CLOSED_KEY = 'jeidi_lf_closed_v1';   // 舊版會記住收了哪些;現在每次打開都是全部收合,不再用
+function lfHasBody(li){ return !!li.querySelector(':scope > .lf-body'); }
+function lfToggleStep(li){ if(lfHasBody(li)) li.classList.toggle('lf-closed'); }
+function lfAllSteps(key, closed){ const ol = document.querySelector(key === 'kerry' ? '#lfGuideKerry > ol' : '#lfGuidePost > ol'); if(!ol) return; [...ol.children].forEach(li => { if(lfHasBody(li)) li.classList.toggle('lf-closed', !!closed); }); }
+function lfInitSteps(){ try{ localStorage.removeItem(LF_CLOSED_KEY); }catch(e){} lfAllSteps('post', true); lfAllSteps('kerry', true); }
 // ===== 打開電腦裡的郵政軟體(網頁沒辦法直接開程式;要在這台電腦做一次性設定,讓「jeidipost://」這個網址能啟動軟體)=====
 const LF_PS_SETUP = "$ErrorActionPreference = 'Stop'\nAdd-Type -AssemblyName System.Windows.Forms\nfunction Show-Msg($text, $icon) { [System.Windows.Forms.MessageBox]::Show($text, 'JEIDI 開啟郵政軟體', 'OK', $icon) | Out-Null }\ntry {\n  $exe = $null\n  $wd = $null\n  # 1) 先看桌面上有沒有指到郵政軟體的捷徑\n  $sh = New-Object -ComObject WScript.Shell\n  $desks = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory')) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }\n  foreach ($d in $desks) {\n    foreach ($f in (Get-ChildItem -LiteralPath $d -Filter '*.lnk' -ErrorAction SilentlyContinue)) {\n      $lnk = $sh.CreateShortcut($f.FullName)\n      $t = [string]$lnk.TargetPath\n      if ($t -match '\\.exe$' -and (Test-Path -LiteralPath $t) -and ($t -match 'postal' -or $f.Name -match '郵政|託運|postal')) {\n        $exe = $t\n        $wd = [string]$lnk.WorkingDirectory\n        break\n      }\n    }\n    if ($exe) { break }\n  }\n  # 2) 找不到捷徑:在常見的資料夾裡找 postalTag*.exe\n  if (-not $exe) {\n    $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, 'C:\\', $env:USERPROFILE) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }\n    foreach ($r in $roots) {\n      $hit = Get-ChildItem -LiteralPath $r -Filter 'postalTag*.exe' -Recurse -Depth 3 -ErrorAction SilentlyContinue | Select-Object -First 1\n      if ($hit) { $exe = $hit.FullName; break }\n    }\n  }\n  # 3) 還是找不到:請使用者自己選\n  if (-not $exe) {\n    $dlg = New-Object System.Windows.Forms.OpenFileDialog\n    $dlg.Title = '請選擇「郵政託運單列印管理系統」的程式檔(例如 postalTag103.exe)'\n    $dlg.Filter = '程式 (*.exe)|*.exe'\n    if ($dlg.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { Show-Msg '沒有選擇程式,已取消。' 'Warning'; exit }\n    $exe = $dlg.FileName\n  }\n  if (-not $wd) { $wd = Split-Path -Parent $exe }\n  # 只寫在「目前使用者」的登錄檔(HKCU),不需要系統管理員\n  $key = 'HKCU:\\Software\\Classes\\jeidipost'\n  New-Item -Path $key -Force | Out-Null\n  Set-ItemProperty -Path $key -Name '(default)' -Value 'URL:JEIDI Open Post Software'\n  New-ItemProperty -Path $key -Name 'URL Protocol' -Value '' -Force | Out-Null\n  New-Item -Path ($key + '\\shell\\open\\command') -Force | Out-Null\n  $cmd = 'cmd.exe /c start \"\" /D \"' + $wd + '\" \"' + $exe + '\"'\n  Set-ItemProperty -Path ($key + '\\shell\\open\\command') -Name '(default)' -Value $cmd\n  Show-Msg (\"設定完成。`n`n之後在出貨助手按「打開郵政軟體」,就會開啟:`n\" + $exe + \"`n`n第一次 Chrome 會問要不要開啟,請選「一律允許」。\") 'Information'\n} catch {\n  Show-Msg (\"設定失敗:\" + $_.Exception.Message) 'Error'\n}\n", LF_PS_REMOVE = "$ErrorActionPreference = 'Stop'\nAdd-Type -AssemblyName System.Windows.Forms\ntry {\n  Remove-Item -Path 'HKCU:\\Software\\Classes\\jeidipost' -Recurse -Force -ErrorAction SilentlyContinue\n  [System.Windows.Forms.MessageBox]::Show('已移除「打開郵政軟體」的設定。', 'JEIDI 開啟郵政軟體', 'OK', 'Information') | Out-Null\n} catch {\n  [System.Windows.Forms.MessageBox]::Show(('移除失敗:' + $_.Exception.Message), 'JEIDI 開啟郵政軟體', 'OK', 'Error') | Out-Null\n}\n";
 function lfNavigate(u){ const a = document.createElement('a'); a.href = u; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove(); }
@@ -9160,6 +9160,21 @@ function p2WireAll(){
   d.ondragover = e => { e.preventDefault(); d.classList.add('drag'); }; d.ondragleave = () => d.classList.remove('drag');
   d.ondrop = e => { e.preventDefault(); d.classList.remove('drag'); if(e.dataTransfer.files.length) p2AddFiles(e.dataTransfer.files); };
   renderP2Chips();
+}
+// 確認完成揀貨之後,已確認的訂單會從清單消失(parsedItems 會把它們拿掉),就沒辦法再匯出郵局檔、黑貓檔、郵費單了 → LINE 的郵局、黑貓單如果還沒匯出,確認之前先問一聲
+function lfExportCheckBeforeConfirm(doneIdx){
+  try{
+    if(currentChannel !== 'line' || isTestMode()) return true;   // 測試模式不記「已匯出」,不用問
+    const postLed = ledgerChannel(POST_EXPORT_KEY, 'line'), kerryLed = ledgerChannel(KERRY_EXPORT_KEY, 'line'), post = [], kerry = [];
+    doneIdx.forEach(i => {
+      const its = pickOrderGroups[i]; if(!its || !its.length || !isHomeDeliveryItem(its[0])) return;
+      const id = its[0].orderId, c = orderCarrier(its);
+      if(c === 'post' && !postLed[id]) post.push(id); else if(c === 'kerry' && !kerryLed[id]) kerry.push(id);
+    });
+    if(!post.length && !kerry.length) return true;
+    const what = [post.length ? '郵局 ' + post.length + ' 張' : '', kerry.length ? '黑貓 ' + kerry.length + ' 張' : ''].filter(Boolean).join('、');
+    return confirm('這批要確認的訂單裡,還有 ' + what + ' 還沒匯出匯入檔。\n\n確認完成揀貨之後,這些訂單會從清單消失,就沒辦法再匯出了(標籤會少印)。\n\n按「取消」:先回去下載匯入檔。\n按「確定」:這些不需要匯出,直接確認。');
+  }catch(e){ return true; }
 }
 function goLineReport(which){
   switchPage(2);
