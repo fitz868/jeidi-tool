@@ -199,6 +199,8 @@
   .resend-item button.resend-edit-btn, .resend-item button.resend-del-btn{margin-left:6px;}
   .resend-item button.resend-del-btn{color:var(--warn);}
   .plain-table td.resend-ops{white-space:nowrap;}
+#kerryCutoffBtn.kc-on{background:#E3EEDD;border-color:#7FA67A;color:#2E6B2E;font-weight:700;}
+#aheadStatus{color:#2E5E8C;background:#EAF1F8;border-radius:8px;padding:6px 12px;line-height:1.7;}
 .plain-table td.resend-reason{max-width:240px;white-space:normal;word-break:break-all;color:var(--ink-soft);font-size:13px;}
   .plain-table td.resend-ops button{font-size:12px;padding:3px 9px;margin:0;}
   .plain-table td.resend-ops button.resend-del-btn{color:var(--warn);}
@@ -1609,7 +1611,7 @@
 <li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>印出來</b><span class="lf-stn">第 3 步按「確認」之後,可以印的東西就會出現在下面。</span></span></div><div class="lf-actarea">
             <div id="lfStep4"><div class="lf-wait">⏳ 還沒按「確認」。</div></div>
             <div class="gift-note no-print" id="lfNoteS4" style="display:none;"></div></div></li>
-<li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>開始包貨</b><span class="lf-stn">包好之後,到下面的檢貨單把卡片勾完,按「確認完成揀貨」。一定要在第 1 步下載匯入檔<b>之後</b>(確認後的訂單會從清單消失,就匯不出去了)。</span></span></div></li>
+<li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>開始包貨</b><span class="lf-stn">包好之後,到下面的檢貨單把卡片勾完,按「確認完成揀貨」。一定要在第 1 步下載匯入檔<b>之後</b>(確認後的訂單會從清單消失,就匯不出去了)。週六日包的,數量會算到週一出貨(下次匯入時自動略過,不用重檢)。</span></span></div></li>
 <li class="lf-step lf-closed"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>回報 LINE</b><span class="lf-stn">到「出貨回報」頁,把今天的檔案一次丟進同一個框(郵局、黑貓不一定都要有)。</span></span><span class="lf-chev"><span class="lf-chev-t"></span><span class="lf-chev-i">▾</span></span></div><div class="lf-actarea"><div class="lf-actrow"><button class="lf-act" onclick="goLineReport('post')">📤 前往出貨回報</button></div></div><div class="lf-body">LINE 下載的回填範本(一定要)、黑貓追蹤檔、郵局執據(第 3 步放過的已記住,不用再放),<b>一次丟進同一個框</b>。我會<b>自己判斷哪個是哪個、自己配對</b>;<b>黑貓、郵局不一定都要有</b>(那天沒有黑貓、或沒有郵局都可以),沒配對到的單不會放進回報檔。</div></li>
 <li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>蓋章</b><span class="lf-stn">特約郵件郵費單 4 張都要蓋「收發章」(紅色印泥)。</span></span></div></li>
 <li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>寄送郵局</b><span class="lf-stn">貼好標籤的包裹,連同大宗執據和蓋好章的郵費單,帶去郵局。</span></span></div></li>
@@ -1621,7 +1623,7 @@
           <li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>下載匯入檔</b><span class="lf-stn">先把缺貨、明天出的標好(這兩種不會放進匯出檔),再按下面這顆。<b>匯出要在「確認完成揀貨」之前</b>(確認後的訂單會從清單消失)。</span></span></div><div class="lf-actarea"><div class="lf-actrow"><button class="lf-act" id="lfDlKerry" onclick="downloadKerryCSV()">⬇ 下載「黑貓匯入檔」</button><span class="lf-hint" id="lfKerryHint"></span></div><div class="gift-note no-print" id="lfNoteK" style="display:none;"></div></div></li>
           <li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>黑貓官方系統</b><span class="lf-stn">匯入這個檔案,列印物流單,貼在包裹上。離島地址的單,先看下面的提示:黑貓不送離島,要先到 LINE 取消。</span></span></div></li>
           <li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>檢貨、包貨</b><span class="lf-stn">下面每張卡片勾好,包好貨。全部勾完,按下面的「確認完成揀貨」(一定要在上一步下載匯入檔<b>之後</b>)。</span></span></div></li>
-          <li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>交給黑貓</b><span class="lf-stn">黑貓平日來收;週六、週日不收,週一一起收。</span></span></div></li>
+          <li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>交給黑貓</b><span class="lf-stn">黑貓平日來收;週六、週日不收,週一一起收。黑貓來收之後,按檢貨單上方的「🚚 黑貓已收件」:還沒包好的黑貓單會自動變「明天出」,之後才包好的算下一個上班日出貨。</span></span></div></li>
           <li class="lf-step lf-closed"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>回報 LINE</b><span class="lf-stn">黑貓系統匯出「追蹤檔」(CSV),到「出貨回報」頁,跟今天的其他檔案一起丟進同一個框。</span></span><span class="lf-chev"><span class="lf-chev-t"></span><span class="lf-chev-i">▾</span></span></div><div class="lf-actarea"><div class="lf-actrow"><button class="lf-act" onclick="goLineReport('kerry')">📤 前往出貨回報</button></div></div><div class="lf-body">LINE 下載的回填範本(一定要)、黑貓追蹤檔、郵局執據(第 3 步放過的已記住,不用再放),<b>一次丟進同一個框</b>。我會<b>自己判斷哪個是哪個、自己配對</b>;<b>黑貓、郵局不一定都要有</b>(那天沒有黑貓、或沒有郵局都可以),沒配對到的單不會放進回報檔。</div></li>
         </ol>
       </div>
@@ -1636,6 +1638,7 @@
     <div class="line-bag-note no-print" id="lineBagNote" style="display:none;"></div>
     <div class="gift-note no-print" id="shopGiftNote" style="display:none;"></div>
     <div class="gift-note no-print" id="dupImportNote" style="display:none;"></div>
+    <div class="gift-note no-print" id="aheadImportNote" style="display:none;"></div>
 <div class="gift-note no-print" id="cloudSaveNote" style="display:none;"></div>
 
     <div class="carrier-default no-print" id="carrierDefaultBox">
@@ -1725,11 +1728,13 @@
       <div class="pc-head-actions">
         <span class="pick-progress" id="pickProgress"></span>
         <button class="ghost" onclick="toggleSelectAll()">全選</button>
+        <button class="ghost" id="kerryCutoffBtn" onclick="kerryCollectedPress()" title="黑貓來收件之後按:還沒包好的黑貓單變明天出,之後包好的算下一個上班日">🚚 黑貓已收件</button>
         <button class="primary" onclick="confirmPickProgress()">確認完成揀貨</button>
         <button class="ghost" onclick="printIncomplete()">列印未完成清單</button>
         <button class="ghost" onclick="window.print()">列印檢貨單</button>
       </div>
     </div>
+    <div class="desc no-print" id="aheadStatus" style="display:none;"></div>
     <div class="desc no-print" id="pickConfirmNote">依排序往下滑檢查,或直接列印成紙本。品名已對照 SKU 表顯示簡單品名,配件會列在該項目下方。揀貨完成後按上方「確認完成揀貨」,進度會記錄到「出貨核對」頁面。</div>
     <div class="pick-legend no-print"><b>這三個按鈕怎麼選</b><span class="lg lg-short">缺貨</span>貨還沒備齊,先放著,補齊後一起出(今天仍算要出的,只是還沒好)<span class="lg lg-tmr">明天出</span>已經決定明天才出(今天的出貨量不算它)。這種單也可以勾品項:全部勾完 = 已包好,沒勾的就是缺的,會寫在卡片上和左邊「缺貨的東西」<span class="lg lg-del">刪除</span>取消、離島等不會出了<span id="pickWeekendNote" style="display:none;"> ・ 📦 今天是週末,黑貓不來收,包好的會等週一一起收。</span></div>
     <div class="pick-legend carrier-rule no-print" id="carrierRuleNote" style="display:none;"><b>郵局 / 黑貓怎麼分(LINE 禮物)</b>整張(含包裝)<b>300 g 以內走郵局</b>(郵資約 32 / 44 / 56 元),<b>超過 300 g 走黑貓</b>。卡片上的標籤會寫「郵局」或「黑貓」和重量;標錯了可以按卡片上的「改黑貓 / 改回郵局」。左邊可以只看郵局或只看黑貓。</div>
@@ -2109,7 +2114,7 @@
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261010-83'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261010-84'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -3413,12 +3418,13 @@ function ledgerChannel(key, channel){
   return o[channel] || {};
 }
 
-async function savePickRecord(channel, categoryCounts, totalOrders, totalItems, doneCount, skuBreakdown){
+async function savePickRecord(channel, categoryCounts, totalOrders, totalItems, doneCount, skuBreakdown, opts){   // opts.date:算在哪一天出貨(沒給就是今天)
   await waitForFirebase();
   const {db, collection, addDoc, serverTimestamp} = window.__fb;
   try{
     await addDoc(collection(db, PICK_RECORDS_COLLECTION), {
-      date: ymd(new Date()),
+      date: (opts && opts.date) || ymd(new Date()),   // 算在哪一天出貨(週六日、黑貓收件後包的,算下一個上班日)
+      packedOn: ymd(new Date()),   // 實際包貨、確認的那天
       channel, categoryCounts: categoryCounts || {},
       totalOrders, totalItems, doneCount,
       items: skuBreakdown,
@@ -4272,7 +4278,7 @@ function applyChannelUploadUI(ch){
 }
 
 function selectChannel(ch){
-  setTimeout(()=>{ renderShopGiftNote(); renderDupImportNote(); updateLineFlow(); }, 0);   // 通路切換完成後,更新上方提示的顯示
+  setTimeout(()=>{ renderShopGiftNote(); renderDupImportNote(); updateLineFlow(); renderKerryCutoffUi(); }, 0);   // 通路切換完成後,更新上方提示的顯示
   if(ch === currentChannel) return;
   saveChannelBatch(currentChannel);
   currentChannel = ch;
@@ -6871,7 +6877,7 @@ async function processFile(){
   if(items.length === 0){
     renderShopGiftNote();   // 被略過的訂單不算,上一次的「滿千送小蠟燭」舊提示也要跟著更新
     renderDupImportNote();
-    alert('這份檔案裡的訂單,之前都已經確認完成揀貨過了,沒有新的訂單需要處理。');
+    alert(lastAheadSkip && lastAheadSkip.ids.length ? '這份檔案裡的訂單,都是之前已經包好、確認過的(算在今天或之後出貨),沒有新的訂單需要處理。' : '這份檔案裡的訂單,之前都已經確認完成揀貨過了,沒有新的訂單需要處理。');
     return;
   }
   document.getElementById('kerryExportNote').style.display = 'none';   // 新的一批,上一次的黑貓匯出說明就不用留著了
@@ -7595,26 +7601,33 @@ async function findConfirmedOrderIds(channel, orderIds){
 }
 
 let lastDupSkip = null;   // 最近一次匯入略過了哪些「已確認過」的訂單
+let lastAheadSkip = null;   // 最近一次匯入自動略過了哪些「之前已包好、算在之後出貨」的訂單
 async function filterAlreadyConfirmed(items){
   const channel = currentChannel;
+  lastAheadSkip = null;
   if(isTestMode()) return {items: items, skipped: []};   // 測試模式:不檢查「已確認過」(才能拿今天同事已經確認過的真訂單來測)
   const ids = [...new Set(items.map(it => it.orderId).filter(Boolean))];
-  const found = await findConfirmedOrderIds(channel, ids);
-  const dupIds = ids.filter(id => found[id]);
-  if(dupIds.length === 0) return {items: items, skipped: []};
+  // ★ 之前已經包好、算在今天或之後某一天出貨的(例如週六日包的、黑貓收件後包的):自動略過,不用問、不用重檢
+  const ahead = aheadChannel(channel), aheadIds = ids.filter(id => ahead[id]), aheadSet = new Set(aheadIds);
+  if(aheadIds.length) lastAheadSkip = {channel: channel, ids: aheadIds, ship: ahead};
+  const rest = ids.filter(id => !aheadSet.has(id)), itemsRest = aheadIds.length ? items.filter(it => !aheadSet.has(it.orderId)) : items;
+  const found = await findConfirmedOrderIds(channel, rest);
+  const dupIds = rest.filter(id => found[id]);
+  if(dupIds.length === 0) return {items: itemsRest, skipped: []};
   const dates = dupIds.map(id => found[id]).sort();
   const sample = dupIds.slice(0, 5).join('、') + (dupIds.length > 5 ? '…' : '');
-  const newCount = ids.length - dupIds.length;
+  const newCount = rest.length - dupIds.length;
   const skip = confirm(
     '這份檔案裡有 ' + dupIds.length + ' 張訂單之前已經「確認完成揀貨」過(' + sample + ';最近一次確認是 ' + dates[dates.length - 1] + ')。\n\n' +
     '按「確定」:略過這 ' + dupIds.length + ' 張,只處理新的 ' + newCount + ' 張(建議,避免重複出貨、重複計算件數)\n' +
     '按「取消」:仍然全部匯入(例如這些訂單其實要重新出貨)');
-  if(!skip){ ledgerAdd(RERECORD_KEY, channel, dupIds); return {items: items, skipped: []}; }   // 使用者明確選了「仍然全部匯入」(例如真的要重新出貨),確認時就不要擋
+  if(!skip){ ledgerAdd(RERECORD_KEY, channel, dupIds); return {items: itemsRest, skipped: []}; }   // 使用者明確選了「仍然全部匯入」(例如真的要重新出貨),確認時就不要擋
   const skipSet = new Set(dupIds);
-  return {items: items.filter(it => !skipSet.has(it.orderId)), skipped: dupIds};
+  return {items: itemsRest.filter(it => !skipSet.has(it.orderId)), skipped: dupIds};
 }
 
 function renderDupImportNote(){
+  renderAheadImportNote();
   const box = document.getElementById('dupImportNote');
   if(!box) return;
   const r = lastDupSkip;
@@ -8313,6 +8326,7 @@ function updatePickProgress(){
   syncLiveProgress(total, done);
   renderTodaySummary();
   renderShortSummary();
+  renderKerryCutoffUi();
 }
 
 // 彙整「還沒打勾」的訂單裡,各SKU還缺多少件(不含配件/組合成分,只算主商品)
@@ -8452,8 +8466,10 @@ function recordDoneCards(doneCards){
   const perOrder = {};
   doneCards.forEach(card => {
     const its = pickOrderGroups[parseInt(card.id.replace('pick-card-',''), 10)] || [];
-    if(its.length > 0) perOrder[its[0].orderId] = {cat: its[0].shippingCategory || 'kerry', items: its.map(it => ({sku: it.sku, name: it.displayName || it.itemName, qty: it.qty}))};
+    if(its.length > 0) perOrder[its[0].orderId] = {cat: its[0].shippingCategory || 'kerry', ship: shipDateFor(orderIsKerry(its), orderIsTomorrow(its)), items: its.map(it => ({sku: it.sku, name: it.displayName || it.itemName, qty: it.qty}))};
   });
+  const todayStr = ymd(new Date()), ahead = {};   // 算在之後某一天出貨的(日期 → 張數)
+  Object.keys(perOrder).forEach(id => { const d = perOrder[id].ship; if(d > todayStr) ahead[d] = (ahead[d] || 0) + 1; });
   const allowed = ledgerChannel(RERECORD_KEY, channel);
   const info = {skipped: [], checked: false};
   // 寫進資料庫之前,先去資料庫查一次:這幾張是不是已經有人(別台電腦、剛剛、之前)確認過了。有的就不重複記錄;
@@ -8467,13 +8483,19 @@ function recordDoneCards(doneCards){
     info.skipped = [...skip];
     const keepIds = [...doneOrderIds].filter(id => !skip.has(id));
     if(keepIds.length === 0) return true;
-    const cc = {}, st = {}; let ti = 0;
-    keepIds.forEach(id => {
-      const p = perOrder[id]; if(!p) return;
-      cc[p.cat] = (cc[p.cat] || 0) + 1;
-      p.items.forEach(it => { if(!it.sku) return; if(!st[it.sku]) st[it.sku] = {sku: it.sku, name: it.name, qty: 0}; st[it.sku].qty += it.qty; ti += it.qty; });
+    const groups = {};   // 算哪一天出貨 → 訂單編號(週六日、黑貓收件後包的、標了明天出的,算下一個上班日)
+    keepIds.forEach(id => { const p = perOrder[id]; if(!p) return; (groups[p.ship] = groups[p.ship] || []).push(id); });
+    const recs = Object.keys(groups).sort().map(d => {
+      const ids = groups[d], cc = {}, st = {}; let ti = 0;
+      ids.forEach(id => {
+        const p = perOrder[id];
+        cc[p.cat] = (cc[p.cat] || 0) + 1;
+        p.items.forEach(it => { if(!it.sku) return; if(!st[it.sku]) st[it.sku] = {sku: it.sku, name: it.name, qty: 0}; st[it.sku].qty += it.qty; ti += it.qty; });
+      });
+      return savePickRecord(channel, cc, ids.length, ti, ids.length, Object.values(st), {date: d});
     });
-    const r = await Promise.all([savePickRecord(channel, cc, keepIds.length, ti, keepIds.length, Object.values(st)), saveOrderHistory(historyRecords.filter(h => !skip.has(h.orderId)))]);
+    const r = await Promise.all(recs.concat([saveOrderHistory(historyRecords.filter(h => !skip.has(h.orderId)))]));
+    keepIds.forEach(id => { const p = perOrder[id]; if(p && p.ship > todayStr) aheadAdd(channel, id, p.ship); });   // 算在之後出貨的:記下來,下次匯入時自動略過、不用重檢
     ledgerRemove(RERECORD_KEY, channel, keepIds);   // 這次允許的重新出貨,記錄完就用掉了
     return r.every(ok => ok !== false);
   })();
@@ -8490,31 +8512,33 @@ function recordDoneCards(doneCards){
     }
   });
   saved.then(() => { Object.keys(specialHistoryCache).forEach(k => { delete specialHistoryCache[k]; }); if(specialOrders.length) renderSpecialOrders(); }).catch(() => {});
-  return {doneOrderIds, saved, info};
+  return {doneOrderIds, saved, info, ahead};
 }
 
 function confirmPickProgress(){
   const totalAll = document.querySelectorAll('#pickList .pick-card').length;
   const total = totalAll - document.querySelectorAll('#pickList .pick-card-tomorrow').length;   // 今天要出的(扣掉明天出貨)
   const doneCards = Array.from(document.querySelectorAll('#pickList .pick-card-done'));
+  const packedCards = Array.from(document.querySelectorAll('#pickList .pick-card-packed'));   // 已包好、標了明天出的:一起記下來,算下一個上班日出貨
+  const confirmCards = doneCards.concat(packedCards);
   const done = doneCards.length;
   if(totalAll === 0){
     alert('目前沒有檢貨單資料,請先處理訂單檔案。');
     return;
   }
-  if(done === 0){
+  if(confirmCards.length === 0){
     alert('目前還沒有任何訂單打勾已檢貨,沒有東西可以確認。');
     return;
   }
   // 最後一道關:被確認完成的訂單裡,還有「特殊訂單」指示沒標記已處理 → 先問一次(避免沒看到就出貨了)
-  const doneIdx = doneCards.map(c => parseInt(c.id.replace('pick-card-', ''), 10)).filter(n => !isNaN(n));
+  const doneIdx = confirmCards.map(c => parseInt(c.id.replace('pick-card-', ''), 10)).filter(n => !isNaN(n));
   if(!specialCheckBeforeDone(doneIdx, true)) return;
     if(!lfExportCheckBeforeConfirm(doneIdx)) return;   // 還沒匯出的郵局、黑貓單,確認之前先提醒
   channelProgress[currentChannel] = {total, done, time: new Date()};
   const note = document.getElementById('pickConfirmNote');
   const label = {line:'LINE', shop:'官網', shopee:'蝦皮', pinkoi: 'PINKOI', momo: 'MOMO'}[currentChannel] || currentChannel;
 
-  const rec = recordDoneCards(doneCards);
+  const rec = recordDoneCards(confirmCards);
   const doneOrderIds = rec.doneOrderIds;
 
   // 已確認完成的訂單,從畫面上移除,只留下還沒檢完的——這樣下次再按確認,回報的才會是「新完成的量」,不會把同一批的總數重複算好幾次
@@ -8533,6 +8557,9 @@ function confirmPickProgress(){
   }else{
     note.textContent = '✓ 已確認 ' + label + ' ' + done + ' 張,還剩 ' + leftToday + ' 張訂單還沒檢貨完成,留在下面繼續處理。' + (tmOrders > 0 ? '(另有 ' + tmOrders + ' 張標了明天出貨)' : '');
   }
+  if(done === 0 && packedCards.length) note.textContent = '✓ 已記下 ' + packedCards.length + ' 張已包好、等出貨的' + label + '單。';
+  const aheadDates = Object.keys(rec.ahead || {}).sort();
+  if(aheadDates.length) note.textContent += ' 📦 其中 ' + aheadDates.map(d => rec.ahead[d] + ' 張算 ' + wdLabel(d) + ' 出貨').join('、') + '(下次匯入時會自動略過,不用重檢)。';
   // 資料庫寫入失敗的話,出貨核對的數字會少算,一定要讓使用者知道
   rec.saved.then(ok => {
     if(!ok){
@@ -8543,6 +8570,7 @@ function confirmPickProgress(){
     refreshCategoryTotals(true);   // 剛確認完,件數馬上更新
   });
   rec.saved.then(() => {
+    renderKerryCutoffUi();   // 記錄寫好之後,「已包好、等出貨」那行才有新的數字
     const sk = rec.info.skipped.length;
     if(sk > 0){
       note.textContent += sk === done ? ' ⚠ 這 ' + sk + ' 張訂單之前已經有人確認過了(可能是別台電腦剛剛確認的),所以沒有重複記錄到出貨核對,數字不會多算。' : ' ⚠ 其中 ' + sk + ' 張之前已經有人確認過了(可能是別台電腦剛剛確認的),沒有重複記錄,出貨核對的數字不會多算。';
@@ -9240,6 +9268,63 @@ async function lfCopyPw(){
   catch(e){ try{ const t = document.createElement('textarea'); t.value = pw; t.style.cssText = 'position:fixed;left:-999px;top:0;'; document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove(); }catch(e2){ ok = false; } }
   if(b){ b.dataset.t0 = b.dataset.t0 || b.textContent; b.textContent = ok ? '✅ 已複製,貼上即可' : '複製失敗,請自己輸入 Post01'; setTimeout(() => { b.textContent = b.dataset.t0; }, 2500); }
   return ok;
+}
+// ===== 出貨日(計入日):數量算在「交給物流的那天」=====
+// 週六日包的 → 算下一個上班日(週一);黑貓來收件之後才包好的黑貓單 → 算下一個上班日;標了「明天出」的已包好單 → 算下一個上班日
+const KERRY_CUTOFF_KEY = 'jeidi_kerry_cutoff_v1', AHEAD_KEY = 'jeidi_packed_ahead_v1';
+function bizNext(d){ const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); while(x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() + 1); return x; }   // 下一個上班日(跳過六日)
+function wdLabel(str){ const [y, m, d] = String(str).split('-').map(Number); return m + '/' + d + '(週' + '日一二三四五六'[new Date(y, m - 1, d).getDay()] + ')'; }
+function kerryCutoffInfo(){ try{ const o = JSON.parse(localStorage.getItem(KERRY_CUTOFF_KEY) || 'null'); return (o && o.date === ymd(new Date())) ? o : null; }catch(e){ return null; } }
+function orderIsKerry(its){ try{ return !!its && its.length > 0 && isHomeDeliveryItem(its[0]) && orderCarrier(its) === 'kerry'; }catch(e){ return false; } }
+function shipDateFor(isKerry, tomorrowFlag, now){
+  now = now || new Date(); const wd = now.getDay();
+  if(wd === 0 || wd === 6 || tomorrowFlag) return ymd(bizNext(now));
+  if(isKerry && kerryCutoffInfo()) return ymd(bizNext(now));
+  return ymd(now);
+}
+function aheadLoad(){ try{ const o = JSON.parse(localStorage.getItem(AHEAD_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; }catch(e){ return {}; } }
+function aheadChannel(channel){ return aheadLoad()[channel] || {}; }
+function aheadAdd(channel, id, ship){
+  if(isTestMode() || !id) return;   // 測試模式不記錄
+  const o = aheadLoad(); o[channel] = o[channel] || {}; o[channel][id] = ship;
+  const old = new Date(); old.setDate(old.getDate() - 30); const cutoff = ymd(old);   // 超過 30 天的舊記錄清掉
+  Object.keys(o).forEach(ch => Object.keys(o[ch]).forEach(k => { if(o[ch][k] < cutoff) delete o[ch][k]; }));
+  try{ localStorage.setItem(AHEAD_KEY, JSON.stringify(o)); }catch(e){}
+}
+function renderAheadImportNote(){
+  const box = document.getElementById('aheadImportNote'); if(!box) return;
+  const r = lastAheadSkip;
+  if(!r || r.channel !== currentChannel || !r.ids.length){ box.style.display = 'none'; box.innerHTML = ''; return; }
+  const today = ymd(new Date()), by = {}; r.ids.forEach(id => { const d = r.ship[id]; by[d] = (by[d] || 0) + 1; });
+  box.innerHTML = '<div><b>📦 已略過 ' + r.ids.length + ' 張之前已經包好的訂單</b>(不用重檢):' + Object.keys(by).sort().map(d => (d <= today ? '算今天(' + wdLabel(d) + ')出貨 ' : '預計 ' + wdLabel(d) + ' 出貨 ') + by[d] + ' 張').join('、') + '</div>';
+  box.style.display = 'block';
+}
+function renderKerryCutoffUi(){
+  const btn = document.getElementById('kerryCutoffBtn');
+  if(btn){ const show = currentChannel === 'line' || currentChannel === 'shop', info = kerryCutoffInfo(); btn.style.display = show ? '' : 'none'; btn.textContent = info ? '🚚 黑貓已收件 ' + info.time + '(按一下可取消)' : '🚚 黑貓已收件'; btn.classList.toggle('kc-on', !!info); }
+  const st = document.getElementById('aheadStatus'); if(!st) return;
+  const lines = [], now = new Date(), wd = now.getDay(), today = ymd(now);
+  if(wd === 0 || wd === 6) lines.push('📅 今天是週末,黑貓不來收:今天確認的單,數量算 ' + wdLabel(ymd(bizNext(now))) + ' 出貨。');
+  else if(kerryCutoffInfo()) lines.push('🚚 黑貓已收件(' + kerryCutoffInfo().time + '):之後才包好、確認的黑貓單,算 ' + wdLabel(ymd(bizNext(now))) + ' 出貨。');
+  const a = aheadLoad(), by = {}; Object.keys(a).forEach(ch => Object.keys(a[ch]).forEach(id => { const d = a[ch][id]; if(d >= today) by[d] = (by[d] || 0) + 1; }));
+  const ks = Object.keys(by).sort(); if(ks.length) lines.push('📦 已包好、等出貨:' + ks.map(d => wdLabel(d) + ' ' + by[d] + ' 張').join('、') + '(已記下,到那天匯入時自動略過,不用重檢)');
+  st.innerHTML = lines.join('<br>'); st.style.display = lines.length ? 'block' : 'none';
+}
+function kerryCollectedPress(){
+  const now = new Date(), wd = now.getDay(), idxOf = c => parseInt(String(c.id).replace('pick-card-', ''), 10);
+  if(wd === 0 || wd === 6){ alert('今天是週末,黑貓不來收,不用按這顆。\n週六日包好、確認的單,數量會自動算到下一個上班日(週一)。'); return; }
+  const info = kerryCutoffInfo();
+  if(info){ if(confirm('已經在 ' + info.time + ' 按過「黑貓已收件」了。\n\n要取消嗎?\n(取消後,之後確認的黑貓單又算今天出貨;已經標成「明天出」的單不會自動恢復。)')){ try{ localStorage.removeItem(KERRY_CUTOFF_KEY); }catch(e){} renderKerryCutoffUi(); } return; }
+  const kerryCards = Array.from(document.querySelectorAll('#pickList .pick-card')).filter(c => orderIsKerry(pickOrderGroups[idxOf(c)]));
+  const doneK = kerryCards.filter(c => c.classList.contains('pick-card-done'));
+  const restK = kerryCards.filter(c => !c.classList.contains('pick-card-done') && !c.classList.contains('pick-card-tomorrow') && !c.classList.contains('pick-card-packed'));
+  const nd = wdLabel(ymd(bizNext(now)));
+  if(doneK.length && !confirm('還有 ' + doneK.length + ' 張黑貓單「已檢貨」,但還沒按「確認完成揀貨」。\n\n如果它們已經被黑貓收走了,請先按「取消」,去按「確認完成揀貨」(算今天出貨),再回來按這顆。\n\n按「確定」= 繼續,這 ' + doneK.length + ' 張之後確認會算 ' + nd + ' 出貨。')) return;
+  if(!confirm('黑貓已經來收件了嗎?\n\n按「確定」:\n• 還沒包好的黑貓單 ' + restK.length + ' 張 → 全部標成「明天出」\n• 之後才包好、確認的黑貓單 → 算 ' + nd + ' 出貨\n• 郵局的單不受影響')) return;
+  restK.forEach(c => toggleTomorrow(idxOf(c)));
+  try{ localStorage.setItem(KERRY_CUTOFF_KEY, JSON.stringify({date: ymd(now), time: pad(now.getHours()) + ':' + pad(now.getMinutes())})); }catch(e){}
+  renderKerryCutoffUi();
+  const note = document.getElementById('pickConfirmNote'); if(note) note.textContent = '🚚 已記下黑貓收件。' + restK.length + ' 張還沒包好的黑貓單已標成「明天出」;之後才包好、確認的黑貓單,算 ' + nd + ' 出貨。';
 }
 function goLineReport(which){
   switchPage(2);
