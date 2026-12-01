@@ -1499,12 +1499,18 @@
     <div class="download-list" id="postDownloadItem">
       <div class="dl-item">
         <div class="info">
-          <div class="name">郵局匯入檔.xlsx</div>
-          <div class="hint" id="postHint">拿去郵局 ezPost 批次上傳</div>
+          <div class="name">郵政軟體匯入檔.xlsx</div>
+          <div class="hint" id="postHint">拿去「郵政託運單列印管理系統」匯入</div>
         </div>
         <button class="ghost" id="postDownloadBtn" onclick="downloadPostXlsx()">下載</button>
       </div>
       <div class="gift-note no-print" id="postExportNote" style="display:none;"></div>
+      <details class="wt-details no-print" id="postHelp"><summary>第一次用:「郵政託運單列印管理系統」怎麼匯入</summary><div style="font-size:13px;line-height:1.9;color:var(--ink-soft);padding:8px 2px;">
+        1. 打開「郵政託運單列印管理系統」→「外部交寄資料匯入」→ 選這個檔案。<br>
+        2. <b>第一次要先做「匯入格式設定」</b>:勾「含欄位名稱」(第一列是標題),欄位對照填 <b>收件人名稱=0、地址=1、郵遞區號=2、電話=3、手機=4、件數=5、銷貨單編號=6、內裝物品=7、備註=8、重量=9</b>;其他欄位(長、寬、高、保價金額、品名、申報價值、淨重、數量、原產地…)<b>全部填 -1</b>,沒填 -1 會跳出「不是有效的整數」。設定一次之後,系統會記住。<br>
+        3. 匯入後到主畫面選郵件種類,在「編輯郵件內容」核對第一筆的地址、郵資和重量,再列印郵費單、大宗執據。<br>
+        4. 郵遞區號留白,系統會自己補 3+3 碼。重量是整張訂單估計的公克數(進位到整數)。
+      </div></details>
       <details class="wt-details no-print" id="wtDetails"><summary>目前使用的重量表(內建;SKU 表「重量」欄有填的會優先用)</summary><div id="wtTable"></div></details>
     </div>
 
@@ -1628,7 +1634,7 @@
 
       <div class="panel no-print" id="p2-postPanel">
         <h2>上傳郵局大宗掛號執據(PDF)</h2>
-        <div class="desc">在 ezPost 上傳完、拿到「大宗掛號執據」PDF 之後放這裡。程式會用 PDF 裡的掛號號碼,<b>自動幫郵局寄的訂單填上貨運業者代碼 IPOST 和物流單編號,不用開 Excel</b>。黑貓和郵局可以同一天一起回報。這個檔案只在這台電腦的瀏覽器裡讀,不會上傳到任何地方。</div>
+        <div class="desc"><span style="color:var(--warn);">【目前只支援 ezPost 的版本。改用「郵政託運單列印管理系統」之後,它印出來的執據格式還沒有接,要接的話請把它匯出的檔案給我。】</span>在 ezPost 上傳完、拿到「大宗掛號執據」PDF 之後放這裡。程式會用 PDF 裡的掛號號碼,<b>自動幫郵局寄的訂單填上貨運業者代碼 IPOST 和物流單編號,不用開 Excel</b>。黑貓和郵局可以同一天一起回報。這個檔案只在這台電腦的瀏覽器裡讀,不會上傳到任何地方。</div>
         <div class="dropzone" id="p2-postDropzone" onclick="document.getElementById('p2-postInput').click()">
           <p id="p2-post-text">將郵局大宗掛號執據拖曳到這裡,或點擊選擇(.pdf)</p>
           <div class="filename" id="p2-post-filename"></div>
@@ -1928,7 +1934,7 @@
 
 <script>
 const TEST_BUILD = true;   // 測試版(post-test.html)只有這一行是 true,其他完全一樣;測好要換成正式版時,把它改成 false 放回 index.html 即可
-const APP_VERSION = '20261010-71'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261010-72'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -8749,7 +8755,7 @@ function renderCarrierSummary(){
     if(orderCarrier(its) === 'post'){ post++; if(orderWeightInfo(its).missing.length) noWeight++; } else kerry++;
   });
   const ph = document.getElementById('postHint'), kh = document.getElementById('kerryHint');
-  if(ph) ph.innerHTML = '這批有 <b>' + post + '</b> 張走郵局' + (noWeight ? ',<span style="color:var(--warn);font-weight:700;">⚠ 其中 ' + noWeight + ' 張缺重量(要先到 SKU 表補「重量(g)」)</span>' : '') + '。拿去郵局 ezPost 批次上傳。';
+  if(ph) ph.innerHTML = '這批有 <b>' + post + '</b> 張走郵局' + (noWeight ? ',<span style="color:var(--warn);font-weight:700;">⚠ 其中 ' + noWeight + ' 張缺重量(要先到 SKU 表補「重量(g)」)</span>' : '') + '。拿去「郵政託運單列印管理系統」匯入。';
   if(kh) kh.textContent = '只包含標成「黑貓」的訂單(這批 ' + kerry + ' 張),每筆訂單一列,拿去黑貓官方系統匯入列印物流單';
   const def = getDefaultCarrier();
   document.querySelectorAll('input[name="defaultCarrier"]').forEach(r => { r.checked = (r.value === def); });
@@ -8927,6 +8933,30 @@ function postDownloadBytes(bytes, filename){
   const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
   URL.revokeObjectURL(url);
 }
+// ===== 郵政託運單列印管理系統(線下軟體)的匯入檔 =====
+// 格式跟之前成功匯入過的練習檔一樣:工作表「匯入資料」,10 欄,第一列是欄位名稱。
+// 欄位對照(在軟體的「匯入格式設定」裡填):收件人名稱=0、地址=1、郵遞區號=2、電話=3、手機=4、件數=5、銷貨單編號=6、內裝物品=7、備註=8、重量=9;其他欄位填 -1。
+function postContentOf(its){
+  const types = [], add = t => { if(!types.includes(t)) types.push(t); };
+  (its || []).forEach(it => {
+    const n = [it.displayName, it.itemName].join(' ');
+    if(/噴霧/.test(n)) add('香氛噴霧'); else if(/蠟燭|茶燭/.test(n)) add('香氛蠟燭'); else if(/擴香|精油/.test(n)) add('擴香精油'); else if(/香氛袋|亞麻袋/.test(n)) add('香氛袋'); else if(/卡片/.test(n)) return; else add('香氛用品');
+  });
+  return types.join('、') || '香氛用品';
+}
+function buildPostSoftwareXlsx(rows){
+  const head = ['收件人名稱', '地址', '郵遞區號', '電話', '手機', '件數', '銷貨單編號', '內裝物品', '備註', '重量'];
+  const aoa = [head];
+  rows.forEach(r => {
+    const d = String(r.phone || '').replace(/\D/g, '').replace(/^886/, '0');   // 只留數字;+886 開頭改成 0 開頭
+    const isMobile = /^09\d{8}$/.test(d);
+    aoa.push([r.name, r.address, null, isMobile ? null : (d || null), isMobile ? d : null, 1, String(r.oid), r.content || '香氛用品', null, r.grams]);   // 電話、手機是文字(保留開頭的 0);件數、重量是數字;郵遞區號、備註留白
+  });
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{wch: 12}, {wch: 44}, {wch: 10}, {wch: 12}, {wch: 14}, {wch: 6}, {wch: 24}, {wch: 12}, {wch: 8}, {wch: 8}];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '匯入資料');
+  return new Uint8Array(XLSX.write(wb, {bookType: 'xlsx', type: 'array'}));
+}
 async function downloadPostXlsx(){
   const note = document.getElementById('postExportNote');
   const showNote = (html, bad) => { if(!note) return; note.innerHTML = html; note.style.display = 'block'; note.style.borderColor = bad ? 'var(--warn)' : ''; };
@@ -8962,24 +8992,16 @@ async function downloadPostXlsx(){
     if(skip){ const set = new Set(already.map(its => its[0].orderId)); toExport = groups.filter(its => !set.has(its[0].orderId)); skipped = already.length; }
   }
   if(toExport.length === 0){ showNote('這批的郵局訂單(' + groups.length + ' 張)之前都已經匯出過了,所以沒有產生新的檔案。'); alert('這批的郵局訂單之前都已經匯出過了,沒有新的訂單需要匯出。'); return; }
-  // 4) 產生檔案(一個檔最多 200 列,多的自動分成好幾個檔)
+  // 4) 產生「郵政託運單列印管理系統」的匯入檔(不再用 ezPost 的範本;一個檔放全部,軟體沒有列數限制)
   const btn = document.getElementById('postDownloadBtn');
   if(btn){ btn.disabled = true; btn.textContent = '產生中…'; }
   try{
-    const rows = toExport.map(its => ({name: clean(its[0].name), phone: clean(its[0].phone), address: clean(its[0].address), kg: Math.round(orderWeightInfo(its).grams) / 1000, oid: its[0].orderId}));
-    const cap = await postTemplateCapacity();
-    const files = []; for(let i = 0; i < rows.length; i += cap) files.push(rows.slice(i, i + cap));
-    let version = '';
-    for(let i = 0; i < files.length; i++){
-      const out = await buildPostXlsx(files[i]); version = out.version;
-      postDownloadBytes(out.bytes, 'post_' + (currentChannel === 'shop' ? 'shop' : 'LINE') + '_' + fmtDate() + (files.length > 1 ? '_' + (i + 1) : '') + '.xlsx');   // 純英文檔名:有些瀏覽器碰到中文檔名會變成「download」
-      if(i < files.length - 1) await new Promise(r => setTimeout(r, 500));
-    }
+    const rows = toExport.map(its => { const f = its[0], g = Math.ceil(orderWeightInfo(its).grams); return {name: clean(f.name), phone: clean(f.phone), address: clean(f.address), kg: g / 1000, grams: g, oid: f.orderId, content: postContentOf(its)}; });
+    postDownloadBytes(buildPostSoftwareXlsx(rows), 'post_software_' + (currentChannel === 'shop' ? 'shop' : 'LINE') + '_' + fmtDate() + '.xlsx');   // 純英文檔名:有些瀏覽器碰到中文檔名會變成「download」
     ledgerAdd(POST_EXPORT_KEY, currentChannel, toExport.map(its => its[0].orderId));
-  postSentAdd(currentChannel, rows);   // 記下每一筆(訂單編號、姓名、電話、地址、重量),回傳追蹤號時要對回訂單;只存在這台電腦,不上傳雲端;測試模式也記(不然沒辦法測回傳)
-    let h = '<div><b>這次匯出 ' + toExport.length + ' 張</b>(本批共 ' + groups.length + ' 張郵局訂單)' + (files.length > 1 ? ',每個檔最多 ' + cap + ' 列,所以分成 ' + files.length + ' 個檔案' : '') + (skipped ? ';<b>略過 ' + skipped + ' 張之前已經匯出過的</b>,不會重複建單' : '') + '。</div>';
-    if(version && version !== POST_TEMPLATE_KNOWN_VERSION) h += '<div style="color:var(--warn);margin-top:6px;">⚠ 郵局範本版本是 ' + escapeHtml(version) + ',我是照 ' + POST_TEMPLATE_KNOWN_VERSION + ' 版做的。請先小量上傳確認沒問題。</div>';
-    h += '<div style="margin-top:6px;">上傳到郵局 ezPost 之後,請先核對第一筆的地址和重量,再確認寄件。</div>';
+    postSentAdd(currentChannel, rows);   // 記下每一筆(訂單編號、姓名、電話、地址、重量);只存在這台電腦,不上傳雲端;測試模式也記
+    let h = '<div><b>這次匯出 ' + toExport.length + ' 張</b>(本批共 ' + groups.length + ' 張郵局訂單)' + (skipped ? ';<b>略過 ' + skipped + ' 張</b>(之前已經匯出過)' : '') + '。</div>';
+    h += '<div style="margin-top:6px;">到「郵政託運單列印管理系統」→「外部交寄資料匯入」選這個檔。匯入後,請先核對第一筆的地址、郵資和重量,再列印。第一次用要先做「匯入格式設定」,步驟在上面「第一次用…」裡。</div>';
     showNote(h, false);
   }catch(err){
     showNote('<div style="color:var(--warn);"><b>產生郵局檔失敗:</b>' + escapeHtml(err.message) + '</div>', true);
