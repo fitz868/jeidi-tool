@@ -1855,7 +1855,7 @@
 </div>
 
 <script>
-const APP_VERSION = '20261010-63'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261010-64'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -3772,8 +3772,10 @@ const SCENT_COLOR_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1fEcE-SewR
 // 試算表讀得到的時候,一律以試算表為準。
 const DEFAULT_SCENT_COLORS = {
   G1:'#E8D23A', G2:'#E896B3', G3:'#EDD98F', G4:'#7FB055', G5:'#E9495F', G6:'#6A392F', G7:'#E67A2E',
-  G8:'#F0C33A', G9:'#BC9256', S1:'#C99BC4', S2:'#DBC48A', S3:'#B8A695', S4:'#96A66B', R1:'#7DBEE0'
+  G8:'#F0C33A', G9:'#BC9256', G10:'#19736A', S1:'#C99BC4', S2:'#DBC48A', S3:'#B8A695', S4:'#96A66B', S5:'#37824C', R1:'#7DBEE0'
 };
+// 新香味 G10(冷杉森林)、S5(松樹森林花香):試算表的顏色表還沒填的時候,用這兩個顏色補上;試算表有填就以試算表為準
+const SCENT_NEW_DEFAULTS = {G10:'#19736A', S5:'#37824C'};
 let scentColorMap = Object.assign({}, DEFAULT_SCENT_COLORS);
 
 async function loadScentColors(){
@@ -3803,7 +3805,7 @@ async function loadScentColors(){
         if(code) map[code] = String(r[ci]).trim();
       });
     }
-    if(Object.keys(map).length > 0) scentColorMap = map; // 讀到東西才換掉,讀不到就繼續用備用色
+    if(Object.keys(map).length > 0) scentColorMap = Object.assign({}, SCENT_NEW_DEFAULTS, map); // 讀到東西才換掉(試算表優先;只有新香味 G10、S5 在表裡沒有時用備用色補上),讀不到就繼續用備用色
   }catch(err){
     // 讀取失敗時安靜跳過,色籤會繼續用備用色
   }
@@ -7213,7 +7215,7 @@ function tagScentCodes(name){
   if(codes.length === 0) return escapeHtml(raw);
   const normalized = normalizeCode(raw); // 全形轉半形後,字元位置跟原字串一一對應,長度不變
   const sorted = [...codes].sort((a,b)=>b.length-a.length);
-  const pattern = new RegExp('(' + sorted.map(c=>c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|') + ')', 'g');
+  const pattern = new RegExp('(' + sorted.map(c=>c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('(?!\\d)|') + '(?!\\d)|(?<![A-Za-z])[GSR]\\d{1,2}(?!\\d))', 'g');   // 已知代碼後面不能再接數字(G10 不能當 G1);表裡沒有的 G/S/R+數字(例如以後的 G11)也認成色籤
 
   // 先找出所有代號出現的位置
   const matches = [];
@@ -7281,7 +7283,7 @@ function spaceComboX(name){
   const codes = Object.keys(scentColorMap);
   if(codes.length === 0) return s;
   const alt = codes.map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-  return s.replace(new RegExp('(?<![A-Za-z])\\s*[Xx×]\\s*(?=(?:' + alt + '))', 'g'), ' X ');
+  return s.replace(new RegExp('(?<![A-Za-z])\\s*[Xx×]\\s*(?=(?:' + alt + '|[GSR]\\d{1,2}(?!\\d)))', 'g'), ' X ');
 }
 
 function parseCombo(comboStr, ownSku){
