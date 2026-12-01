@@ -199,6 +199,7 @@
   .resend-item button.resend-edit-btn, .resend-item button.resend-del-btn{margin-left:6px;}
   .resend-item button.resend-del-btn{color:var(--warn);}
   .plain-table td.resend-ops{white-space:nowrap;}
+.plain-table td.resend-reason{max-width:240px;white-space:normal;word-break:break-all;color:var(--ink-soft);font-size:13px;}
   .plain-table td.resend-ops button{font-size:12px;padding:3px 9px;margin:0;}
   .plain-table td.resend-ops button.resend-del-btn{color:var(--warn);}
   .pickup-item button.ghost.pickup-edit{margin-left:auto;}
@@ -1220,6 +1221,8 @@
         <input id="re-phone" placeholder="電話">
         <label class="rf-label">補寄內容物</label>
         <textarea id="re-contents" rows="2" placeholder="補寄內容物"></textarea>
+        <label class="rf-label">說明(補寄原因)</label>
+        <textarea id="re-reason" rows="2" placeholder="例如:運送中破損、少寄、客人沒收到"></textarea>
         <label class="rf-label">補寄單號</label>
         <input id="re-tracking" placeholder="補寄單號(寄出後才有)">
         <button class="primary" id="resendEditSaveBtn" onclick="saveResendEdit()">儲存</button>
@@ -1443,6 +1446,8 @@
           <input id="rf-phone" placeholder="電話">
           <label class="rf-label">補寄內容物</label>
           <textarea id="rf-contents" placeholder="補寄內容物" rows="2"></textarea>
+          <label class="rf-label">說明(補寄原因,選填)</label>
+          <textarea id="rf-reason" placeholder="例如:運送中破損、少寄、客人沒收到" rows="2"></textarea>
           <button class="primary" onclick="submitResendForm()">送出</button>
           <div class="form-msg" id="resendFormMsg"></div>
           <div id="resendQuickLinks"></div>
@@ -1929,7 +1934,7 @@
     <div class="panel no-print">
       <h2>已完成補寄清單</h2>
       <div class="desc">找補寄單號或哪張訂單補寄過用這裡查,依完成時間新到舊排序。</div>
-      <input type="text" id="resendSearchInput" placeholder="搜尋訂單編號或補寄單號" oninput="renderCompletedResends()">
+      <input type="text" id="resendSearchInput" placeholder="搜尋訂單編號、補寄單號或說明" oninput="renderCompletedResends()">
       <div id="completedResendList" style="margin-top:14px;"></div>
     </div>
 
@@ -2018,6 +2023,8 @@
         <input id="br-order" placeholder="訂單編號" autocomplete="off">
         <label class="boss-label">要補寄什麼</label>
         <textarea id="br-contents" rows="3" placeholder="例如:G6 小蠟燭 x1"></textarea>
+        <label class="boss-label">說明(補寄原因,選填)</label>
+        <input id="br-reason" placeholder="例如:破損、少寄、客人沒收到" autocomplete="off">
         <label class="boss-label">收件人姓名(選填)</label>
         <input id="br-name" placeholder="不知道可以不填,樓下會補" autocomplete="off">
         <details class="boss-more">
@@ -2102,7 +2109,7 @@
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261010-82'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261010-83'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -3480,14 +3487,14 @@ async function searchOrderHistory(){
     const resendSnap = await getDocs(resendQ);
     resendSnap.forEach(d=>{
       const data = d.data();
-      const haystack = [data.orderNumber, data.name, data.trackingNumber, data.contents].join(' ').toLowerCase();
+      const haystack = [data.orderNumber, data.name, data.trackingNumber, data.contents, data.reason].join(' ').toLowerCase();
       if(haystack.includes(kw)){
         matches.push({
           orderId: data.orderNumber, name: data.name, phone: data.phone || '',
           address: data.address || '', channel: data.channel,
           date: data.completedAt && data.completedAt.seconds
             ? new Date(data.completedAt.seconds*1000).toLocaleDateString('zh-TW') : '',
-          items: [], __source: 'resend', trackingNumber: data.trackingNumber, contents: data.contents
+          items: [], __source: 'resend', trackingNumber: data.trackingNumber, contents: data.contents, reason: data.reason || ''
         });
       }
     });
@@ -3507,6 +3514,7 @@ async function searchOrderHistory(){
         ${r.__source==='resend' ? `
         <div class="ohi-line">補寄單號:${escapeHtml(r.trackingNumber||'')}</div>
         <div class="ohi-line">內容:${escapeHtml(r.contents||'')}</div>
+        ${r.reason ? '<div class="ohi-line">說明:' + escapeHtml(r.reason) + '</div>' : ''}
         ` : `
         <div class="ohi-items">
           ${(r.items||[]).map(it => '<div class="ohi-item-row"><span>' + escapeHtml(it.name||it.sku) + '</span><span>x' + it.qty + '</span></div>').join('')}
@@ -3590,6 +3598,7 @@ function renderResendListInto(box, records){
       <div class="cp-group"><div class="cp-title">收件人</div>${cpRowHtml('姓名', r.name)}${cpRowHtml('電話', r.phone)}${cpRowHtml('地址', r.address)}</div>
       <div class="resend-line">物流:${escapeHtml(SHIP_CATEGORY_LABEL[r.category]||r.category||'')}</div>
       <div class="resend-line">內容:${escapeHtml(r.contents||'')}</div>
+      ${r.reason ? '<div class="resend-line">說明:' + escapeHtml(r.reason) + '</div>' : ''}
       ${linkHtml}
       ${r.category === 'seven' ? sevenEmailHtml() : ''}
       ${senderCopyHtml()}
@@ -3695,7 +3704,8 @@ function renderCompletedResends(){
   if(q){
     list = list.filter(r =>
       (r.orderNumber||'').toLowerCase().includes(q) ||
-      (r.trackingNumber||'').toLowerCase().includes(q)
+      (r.trackingNumber||'').toLowerCase().includes(q) ||
+      (r.reason||'').toLowerCase().includes(q)
     );
   }
   list = list.slice().sort((a,b)=>{
@@ -3707,14 +3717,14 @@ function renderCompletedResends(){
     box.innerHTML = '<div class="resend-empty">沒有符合的紀錄</div>';
     return;
   }
-  box.innerHTML = '<table class="plain-table"><thead><tr><th>完成日期</th><th>通路</th><th>訂單編號</th><th>物流方式</th><th>補寄單號</th><th>姓名</th><th>操作</th></tr></thead><tbody>' +
+  box.innerHTML = '<table class="plain-table"><thead><tr><th>完成日期</th><th>通路</th><th>訂單編號</th><th>物流方式</th><th>補寄單號</th><th>姓名</th><th>說明</th><th>操作</th></tr></thead><tbody>' +
     list.map(r =>{
       const dateStr = r.completedAt && r.completedAt.seconds
         ? new Date(r.completedAt.seconds * 1000).toLocaleDateString('zh-TW')
         : '-';
       return '<tr><td>' + escapeHtml(dateStr) + '</td><td>' + escapeHtml(r.channel||'') + '</td><td>' + escapeHtml(r.orderNumber||'') + '</td><td>' +
       escapeHtml(SHIP_CATEGORY_LABEL[r.category] || r.category || '') + '</td><td>' + escapeHtml(r.trackingNumber||'') + '</td><td>' +
-      escapeHtml(r.name||'') + '</td><td class="resend-ops"><button class="ghost resend-copy-btn" title="複製要回覆客人的文字" onclick="copyResendReplyById(this, \'' + r.id + '\')">複製回覆</button> <button class="ghost resend-edit-btn" onclick="openResendEdit(\'' + r.id + '\')">編輯</button> <button class="ghost resend-del-btn" onclick="deleteResend(\'' + r.id + '\')">刪除</button></td></tr>';
+      escapeHtml(r.name||'') + '</td><td class="resend-reason">' + escapeHtml(r.reason||'') + '</td><td class="resend-ops"><button class="ghost resend-copy-btn" title="複製要回覆客人的文字" onclick="copyResendReplyById(this, \'' + r.id + '\')">複製回覆</button> <button class="ghost resend-edit-btn" onclick="openResendEdit(\'' + r.id + '\')">編輯</button> <button class="ghost resend-del-btn" onclick="deleteResend(\'' + r.id + '\')">刪除</button></td></tr>';
     }).join('') +
     '</tbody></table>';
 }
@@ -3809,6 +3819,7 @@ function openResendEdit(id){
   document.getElementById('re-name').value = r.name || '';
   document.getElementById('re-phone').value = r.phone || '';
   document.getElementById('re-contents').value = r.contents || '';
+  document.getElementById('re-reason').value = r.reason || '';
   document.getElementById('re-tracking').value = r.trackingNumber || '';
   document.getElementById('re-status-note').textContent = r.status === '已完成' ? '這筆已經完成補寄,修改只會更正資料,不會重新計算出貨件數。' : '';
   document.getElementById('resendEditMsg').textContent = '';
@@ -3831,6 +3842,7 @@ async function saveResendEdit(){
     name: document.getElementById('re-name').value.trim(),
     phone: document.getElementById('re-phone').value.trim(),
     contents: document.getElementById('re-contents').value.trim(),
+    reason: document.getElementById('re-reason').value.trim(),
     trackingNumber: document.getElementById('re-tracking').value.trim()
   };
   if(!v.orderNumber || !v.name){ msgEl.textContent = '請至少填寫訂單編號跟姓名。'; return; }
@@ -3908,6 +3920,7 @@ async function submitResendForm(){
   const name = document.getElementById('rf-name').value.trim();
   const phone = document.getElementById('rf-phone').value.trim();
   const contents = document.getElementById('rf-contents').value.trim();
+  const reason = document.getElementById('rf-reason').value.trim();   // 說明(補寄原因)
   const msgEl = document.getElementById('resendFormMsg');
 
   if(!orderNumber || !name){
@@ -3917,12 +3930,12 @@ async function submitResendForm(){
 
   try{
     await addDoc(collection(db, RESEND_COLLECTION), {
-      channel, orderNumber, category, address, name, phone, contents,
+      channel, orderNumber, category, address, name, phone, contents, reason,
       status: '待處理',
       createdBy: currentUserEmail || '',   // 記下是誰新增的(別人新增時,這邊才知道要跳出提醒)
       createdAt: serverTimestamp()
     });
-    ['rf-order','rf-address','rf-name','rf-phone','rf-contents'].forEach(id=>{
+    ['rf-order','rf-address','rf-name','rf-phone','rf-contents','rf-reason'].forEach(id=>{
       document.getElementById(id).value = '';
     });
     msgEl.textContent = '✓ 已新增,清單已更新。';
@@ -5166,7 +5179,7 @@ function bossItemHtml(it, readUpTo){
       : '<div class="boss-status">⏳ 處理中(出貨的人已經看得到了)</div>';
   }else{
     const who = [r.name, r.phone].filter(Boolean).join('　');
-    h += '<div class="special-text">補寄:' + specialTextHtml(r.contents || '') + (who ? '<br><span class="boss-sub2">' + escapeHtml(who) + '</span>' : '') + '</div>';
+    h += '<div class="special-text">補寄:' + specialTextHtml(r.contents || '') + (r.reason ? '<br><span class="boss-sub2">說明:' + escapeHtml(r.reason) + '</span>' : '') + (who ? '<br><span class="boss-sub2">' + escapeHtml(who) + '</span>' : '') + '</div>';
     h += it.done
       ? '<div class="boss-status boss-status-done">✓ 已寄出' + (it.doneAt ? ' ' + fmtPickupTime(it.doneAt) : '') + (r.trackingNumber ? '<div class="boss-reply">補寄單號:' + escapeHtml(r.trackingNumber) + '</div>' : '') + '</div>'
       : '<div class="boss-status">⏳ 等待寄出(出貨的人已經看得到了)</div>';
@@ -5211,6 +5224,7 @@ async function addBossResend(){
     channel: document.getElementById('br-channel').value,
     orderNumber: document.getElementById('br-order').value.trim(),
     contents: document.getElementById('br-contents').value.trim(),
+    reason: document.getElementById('br-reason').value.trim(),
     name: document.getElementById('br-name').value.trim(),
     phone: document.getElementById('br-phone').value.trim(),
     address: document.getElementById('br-address').value.trim(),
@@ -5227,10 +5241,10 @@ async function addBossResend(){
     await waitForFirebase();
     const {db, collection, addDoc, serverTimestamp} = window.__fb;
     await addDoc(collection(db, RESEND_COLLECTION), {
-      channel: v.channel, orderNumber: v.orderNumber, category: v.category, address: v.address, name: v.name, phone: v.phone, contents: v.contents,
+      channel: v.channel, orderNumber: v.orderNumber, category: v.category, address: v.address, name: v.name, phone: v.phone, contents: v.contents, reason: v.reason,
       status: '待處理', createdBy: currentUserEmail || '', createdAt: serverTimestamp()
     });
-    ['br-order', 'br-contents', 'br-name', 'br-phone', 'br-address'].forEach(id => { document.getElementById(id).value = ''; });
+    ['br-order', 'br-contents', 'br-reason', 'br-name', 'br-phone', 'br-address'].forEach(id => { document.getElementById(id).value = ''; });
     msg.textContent = '✓ 已送出:' + v.channel + ' ' + v.orderNumber + '。出貨的人會馬上看到。';
     setTimeout(()=>{ if(msg.textContent.startsWith('✓')) msg.textContent = ''; }, 6000);
   }catch(err){
