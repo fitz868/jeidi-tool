@@ -401,6 +401,26 @@
   .lf-btn{margin-left:8px;background:#fff;border:1.5px solid #6B7A58;color:#4E5B3E;border-radius:999px;padding:3px 14px;font-size:13px;font-weight:700;cursor:pointer;}
   .lf-btn:hover{background:var(--ok-soft);}
   .lf-line{display:block;margin-top:6px;font-size:13.5px;}
+  .lf-gh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;}
+  .lf-gh h3{margin:0;}
+  .lf-tools .lf-btn{margin-left:6px;}
+  .lf-st{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;cursor:pointer;user-select:none;}
+  .lf-stt b{font-size:14.5px;}
+  .lf-stn{color:var(--ink-soft);font-size:12.5px;margin-left:6px;}
+  .lf-chev{color:var(--ink-soft);transition:transform .15s;font-size:14px;line-height:1.7;padding:0 4px;}
+  .lf-step.lf-closed .lf-chev{transform:rotate(-90deg);}
+  .lf-step.lf-closed .lf-body{display:none;}
+  .lf-body{margin-top:2px;}
+  .lf-pre{white-space:pre-wrap;word-break:break-all;background:#F6F3EA;border-radius:8px;padding:10px;font-size:12px;max-height:260px;overflow:auto;}
+  #p2-orderPanel, #p2-kerryPanel, #p2-postPanel{display:none !important;}
+  .p2-chips{display:grid;gap:8px;margin-top:12px;}
+  .p2-chip{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:#fff;font-size:14px;}
+  .p2-chip.ok{border-color:var(--sage);background:var(--ok-soft);}
+  .p2-chip.need{border-color:#D99;background:#FBEAEA;}
+  .p2-chip .p2-ic{font-size:18px;}
+  .p2-chip .p2-nm{flex:1;min-width:0;word-break:break-all;}
+  .p2-chip small{display:block;color:var(--ink-soft);font-size:12.5px;}
+  .p2-chip button{background:#fff;border:1.5px solid #B8B3A3;border-radius:999px;padding:2px 12px;font-size:12px;cursor:pointer;}
   .lf-act{background:#6B7A58;color:#fff;border:none;border-radius:8px;padding:7px 16px;font-size:14px;font-weight:700;cursor:pointer;margin:4px 8px 4px 0;}
   .lf-act:hover{filter:brightness(1.1);}
   .lf-act.ghost{background:#fff;color:#4E5B3E;border:1.5px solid #6B7A58;}
@@ -1534,19 +1554,26 @@
         <button class="lf-tab" id="lfTabKerry" onclick="setLineTab('kerry')"><span class="lf-tname">🐈‍⬛ 黑貓</span><b id="lfCntKerry">0</b><span class="lf-unit">張</span></button>
       </div>
       <div class="lf-guide" id="lfGuidePost">
-        <h3>📮 郵局怎麼做(8 步)</h3>
+        <div class="lf-gh"><h3>📮 郵局怎麼做(8 步)</h3><span class="lf-tools"><button class="lf-btn" onclick="lfAllSteps('post', true)">全部收合</button><button class="lf-btn" onclick="lfAllSteps('post', false)">全部展開</button></span></div>
         <ol>
-          <li><b>列印地址標籤</b>(先把缺貨、明天出的標好,這兩種不會放進匯出檔)
+          <li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>列印地址標籤</b><span class="lf-stn">(先把缺貨、明天出的標好,這兩種不會放進匯出檔)</span></span><span class="lf-chev">▾</span></div><div class="lf-body">
             <span class="lf-line">a. 先按這顆,下載匯入檔:<button class="lf-act" id="lfDlPost" onclick="downloadPostXlsx()">⬇ 下載「郵政軟體匯入檔」</button><span class="lf-hint" id="lfPostHint"></span></span>
             <div class="gift-note no-print" id="lfNoteS1" style="display:none;"></div>
-            <span class="lf-line">b. 打開桌面的「郵政託運單列印管理系統」→ 上排按<b>「B.外部交寄資料匯入」</b>(紅框)。</span>
+            <span class="lf-line">b. 打開郵政軟體:<button class="lf-act" id="lfOpenSw" onclick="lfOpenPostSoftware()">🖥 打開郵政軟體</button><span class="lf-hint" id="lfOpenHint">沒反應?第一次要先做一次性設定(在下面)</span></span>
+            <details class="wt-details no-print" id="lfLaunchHelp"><summary>第一次用才需要:讓這顆按鈕能打開電腦裡的軟體(一次性設定)</summary><div style="font-size:13px;line-height:1.9;color:var(--ink-soft);padding:8px 2px;">網頁沒辦法直接打開電腦裡的程式,所以每台要用的電腦要做<b>一次</b>設定:<br>
+              1. <button class="lf-act" onclick="lfDownloadLaunchSetup()">⬇ 下載設定檔</button>(Chrome 可能會說「這類檔案可能有害」,選「保留」)。<br>
+              2. 雙擊下載好的檔案。它會<b>自己去找桌面上指到郵政軟體的捷徑</b>(找不到會請您自己選程式檔),然後只在「目前使用者」的登錄檔新增一個啟動項,<b>不需要系統管理員</b>。<br>
+              3. 跳出「設定完成」之後,回來按「🖥 打開郵政軟體」。第一次 Chrome 會問要不要開啟,選「<b>一律允許</b>」。<br>
+              不想用了:<button class="lf-btn" onclick="lfDownloadLaunchRemove()">下載移除檔</button>雙擊就會移除。
+              <details style="margin-top:6px;"><summary>這個檔案做了什麼(給懂的人看)</summary><pre class="lf-pre" id="lfLaunchPre"></pre></details></div></details>
+            <span class="lf-line">c. 在軟體上排按<b>「B.外部交寄資料匯入」</b>(紅框)。</span>
             <img class="lf-shot" data-shot="menuB" alt="主畫面:上排的 B.外部交寄資料匯入">
-            <span class="lf-line">c. 照下圖:<b>❶ 郵件種類選「普掛函件」</b>;<b>❷ 交寄日期要是今天</b>(它會停在上次的日期,不改的話執據和郵費單的日期都會錯);❸ 按「瀏覽」選剛下載的檔案;❹ 按「3.開啟檔案」;❺ 按「4.開始轉換」。</span>
+            <span class="lf-line">d. 照下圖:<b>❶ 郵件種類選「普掛函件」</b>;<b>❷ 交寄日期要是今天</b>(它會停在上次的日期,不改的話執據和郵費單的日期都會錯);❸ 按「瀏覽」選剛下載的檔案;❹ 按「3.開啟檔案」;❺ 按「4.開始轉換」。</span>
             <img class="lf-shot" data-shot="importWin" alt="外部交寄資料匯入視窗">
-            <span class="lf-line">d. 跳出「產生 3+3 郵遞區號」視窗:❶ 按「批次產生郵遞區號」(有紅色格子就是還沒產生),❷ 再按「儲存離開」。</span>
+            <span class="lf-line">e. 跳出「產生 3+3 郵遞區號」視窗:❶ 按「批次產生郵遞區號」(有紅色格子就是還沒產生),❷ 再按「儲存離開」。</span>
             <img class="lf-shot" data-shot="zip33" alt="產生 3+3 郵遞區號視窗">
-            <details class="wt-details no-print" id="lfPostHelp"><summary>第一次用才需要:「匯入格式設定」怎麼填</summary><div style="font-size:13px;line-height:1.9;color:var(--ink-soft);padding:8px 2px;">在匯入視窗按「匯入格式設定」:勾「含欄位名稱」(第一列是標題),欄位對照填 <b>收件人名稱=0、地址=1、郵遞區號=2、電話=3、手機=4、件數=5、銷貨單編號=6、內裝物品=7、備註=8、重量=9</b>;其他欄位(長、寬、高、保價金額、品名、申報價值、淨重、數量、原產地…)<b>全部填 -1</b>,沒填 -1 會跳出「不是有效的整數」。設定一次之後,系統會記住,下次直接選「格式一」。</div></details></li>
-          <li><b>配號、存成 PDF</b>
+            <details class="wt-details no-print" id="lfPostHelp"><summary>第一次用才需要:「匯入格式設定」怎麼填</summary><div style="font-size:13px;line-height:1.9;color:var(--ink-soft);padding:8px 2px;">在匯入視窗按「匯入格式設定」:勾「含欄位名稱」(第一列是標題),欄位對照填 <b>收件人名稱=0、地址=1、郵遞區號=2、電話=3、手機=4、件數=5、銷貨單編號=6、內裝物品=7、備註=8、重量=9</b>;其他欄位(長、寬、高、保價金額、品名、申報價值、淨重、數量、原產地…)<b>全部填 -1</b>,沒填 -1 會跳出「不是有效的整數」。設定一次之後,系統會記住,下次直接選「格式一」。</div></details></div></li>
+<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>配號、存成 PDF</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body">
             <span class="lf-line">a. 回主畫面按<b>「3.普通掛號函件」</b>(紅框)。</span>
             <img class="lf-shot" data-shot="menu3" alt="主畫面:3.普通掛號函件">
             <span class="lf-line">b. <b>❶ 按「配號」→ ❷ 按「全部列印」</b>。</span>
@@ -1554,33 +1581,32 @@
             <span class="lf-line">c. 標籤種類選<b>「新式自黏貼紙 2×2」</b>→ 跳出列印視窗:<b>❶ 印表機選「Microsoft Print to PDF」→ ❷ 按「確定」</b>,存成 PDF(檔名:當天日期 + 自己取,例如 20261201A)。這個是<b>地址標籤 PDF</b>。</span>
             <img class="lf-shot" data-shot="printDlg" alt="列印視窗:Microsoft Print to PDF">
             <span class="lf-line">d. 再切到<b>❶「編輯郵件內容」→ ❷ 按「列印大宗執據」</b>,一樣印成 PDF 存檔。這個是<b>大宗執據 PDF</b>。</span>
-            <img class="lf-shot" data-shot="editTab" alt="編輯郵件內容:列印大宗執據"></li>
-          <li><b>把兩個 PDF 放進來</b>:軟體存好的「地址標籤」和「大宗執據」,各放進對應的框(拖進來,或點框選檔案),再按「確認」。放反了沒關係,我會幫您對調。
+            <img class="lf-shot" data-shot="editTab" alt="編輯郵件內容:列印大宗執據"></div></li>
+<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>把兩個 PDF 放進來</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body">軟體存好的「地址標籤」和「大宗執據」,各放進對應的框(拖進來,或點框選檔案),再按「確認」。放反了沒關係,我會幫您對調。
             <div class="lf-drops">
               <div class="lf-drop" id="lfDropLabel">📄 地址標籤 PDF<small id="lfNameLabel">拖進來,或點這裡選檔案</small></div>
               <div class="lf-drop" id="lfDropReceipt">📄 大宗執據 PDF<small id="lfNameReceipt">拖進來,或點這裡選檔案</small></div>
             </div>
             <input type="file" id="lfInLabel" accept=".pdf,application/pdf" style="display:none;"><input type="file" id="lfInReceipt" accept=".pdf,application/pdf" style="display:none;">
             <button class="guide-btn" id="lfConfirm" disabled>確認</button><span class="lf-hint" id="lfConfirmHint">還缺:地址標籤 PDF、大宗執據 PDF</span>
-            <div class="gift-note no-print" id="lfNoteS3" style="display:none;"></div></li>
-          <li><b>印出來</b>(第 3 步按「確認」之後,可以印的東西就會出現在這裡)
+            <div class="gift-note no-print" id="lfNoteS3" style="display:none;"></div></div></li>
+<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>印出來</b><span class="lf-stn">(第 3 步按「確認」之後,可以印的東西就會出現在這裡)</span></span><span class="lf-chev">▾</span></div><div class="lf-body">
             <div id="lfStep4"><div class="lf-wait">⏳ 還沒按「確認」。</div></div>
-            <div class="gift-note no-print" id="lfNoteS4" style="display:none;"></div></li>
-          <li><b>開始包貨</b>。</li>
-          <li><b>回報 LINE</b>:到 LINE 賣家中心下載最新的回填範本,放到「出貨回報」頁。郵局的單號用第 3 步記住的執據自動配對,<b>沒配對到的單不會放進回報檔</b>。黑貓也要回報的話,同一頁一起放黑貓追蹤檔,一次做完;也可以分開做(先郵局,黑貓之後再下載新的範本做一次)。<button class="lf-btn" onclick="goLineReport('post')">前往出貨回報 →</button></li>
-          <li><b>蓋章</b>:特約郵件郵費單 <b>4 張都要蓋「收發章」</b>(紅色印泥)。</li>
-          <li><b>寄送郵局</b>:貼好標籤的包裹,連同大宗執據和蓋好章的郵費單,帶去郵局。</li>
+            <div class="gift-note no-print" id="lfNoteS4" style="display:none;"></div></div></li>
+<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>開始包貨</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body"></div></li>
+<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>回報 LINE</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body">到「出貨回報」頁,<b>把今天的檔案一次丟進同一個框</b>:LINE 下載的回填範本(一定要)、黑貓追蹤檔、郵局執據(第 3 步放過的已記住,不用再放)。我會<b>自己判斷哪個是哪個、自己配對</b>;<b>黑貓、郵局不一定都要有</b>(那天沒有黑貓、或沒有郵局都可以),沒配對到的單不會放進回報檔。 <button class="lf-btn" onclick="goLineReport('post')">前往出貨回報 →</button></div></li>
+<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>蓋章</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body">特約郵件郵費單 <b>4 張都要蓋「收發章」</b>(紅色印泥)。</div></li>
+<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>寄送郵局</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body">貼好標籤的包裹,連同大宗執據和蓋好章的郵費單,帶去郵局。</div></li>
         </ol>
       </div>
       <div class="lf-guide" id="lfGuideKerry" style="display:none;">
-        <h3>🐈‍⬛ 黑貓怎麼做(5 步)</h3>
+        <div class="lf-gh"><h3>🐈‍⬛ 黑貓怎麼做(5 步)</h3><span class="lf-tools"><button class="lf-btn" onclick="lfAllSteps('kerry', true)">全部收合</button><button class="lf-btn" onclick="lfAllSteps('kerry', false)">全部展開</button></span></div>
         <ol>
-          <li><b>檢貨</b>:下面每張卡片勾好。貨還沒備齊的按「缺貨」,今天不寄的按「明天出」(這兩種不會放進匯出檔)。全部勾完,按下面的「確認完成揀貨」。</li>
-          <li><b>下載匯入檔</b>:<button class="lf-act" id="lfDlKerry" onclick="downloadKerryCSV()">⬇ 下載「黑貓匯入檔」</button><span class="lf-hint" id="lfKerryHint"></span>
-            <div class="gift-note no-print" id="lfNoteK" style="display:none;"></div></li>
-          <li><b>黑貓官方系統</b>:匯入這個檔案,列印物流單,貼在包裹上。<span class="lf-sub">離島地址的單,先看下面的提示:黑貓不送離島,要先到 LINE 取消。</span></li>
-          <li><b>交給黑貓</b>:黑貓平日來收;週六、週日不收,週一一起收。</li>
-          <li><b>回報 LINE</b>:黑貓系統匯出「追蹤檔」(CSV)→ 到「出貨回報」頁,放 LINE 回填範本 + 黑貓追蹤檔 → 下載回報檔 → 傳回 LINE。<button class="lf-btn" onclick="goLineReport('kerry')">前往出貨回報 →</button></li>
+          <li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>檢貨</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body">下面每張卡片勾好。貨還沒備齊的按「缺貨」,今天不寄的按「明天出」(這兩種不會放進匯出檔)。全部勾完,按下面的「確認完成揀貨」。</div></li>
+<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>下載匯入檔</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body"><button class="lf-act" id="lfDlKerry" onclick="downloadKerryCSV()">⬇ 下載「黑貓匯入檔」</button><span class="lf-hint" id="lfKerryHint"></span><div class="gift-note no-print" id="lfNoteK" style="display:none;"></div></div></li>
+<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>黑貓官方系統</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body">匯入這個檔案,列印物流單,貼在包裹上。<span class="lf-sub">離島地址的單,先看下面的提示:黑貓不送離島,要先到 LINE 取消。</span></div></li>
+<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>交給黑貓</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body">黑貓平日來收;週六、週日不收,週一一起收。</div></li>
+<li class="lf-step"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>回報 LINE</b><span class="lf-stn"></span></span><span class="lf-chev">▾</span></div><div class="lf-body">黑貓系統匯出「追蹤檔」(CSV)。到「出貨回報」頁,<b>把今天的檔案一次丟進同一個框</b>:LINE 下載的回填範本(一定要)、黑貓追蹤檔(.csv)、郵局執據(今天有郵局的單才需要)。我會<b>自己判斷哪個是哪個、自己配對</b>;<b>黑貓、郵局不一定都要有</b>(那天沒有黑貓、或沒有郵局都可以),沒配對到的單不會放進回報檔。 <button class="lf-btn" onclick="goLineReport('kerry')">前往出貨回報 →</button></div></li>
         </ol>
       </div>
     </div>
@@ -1734,8 +1760,15 @@
     </div>
 
     <div id="report-line">
-
-      <div class="panel no-print">
+    <div class="panel no-print" id="p2-unified">
+      <h2>出貨回報:把今天的檔案一次丟進來</h2>
+      <div class="desc">可以一次選好幾個檔案:<b>LINE 下載的回填範本</b>(.xlsx,一定要)、<b>黑貓追蹤檔</b>(.csv)、<b>郵局執據</b>(.pdf)。我會<b>自己判斷哪個是哪個、自己配對訂單</b>。<b>黑貓、郵局不一定都要有</b>(那天沒有黑貓、或沒有郵局都可以)。</div>
+      <div class="dropzone" id="p2-allDrop"><p>將檔案拖曳到這裡,或點擊選擇(可以多選)</p><input type="file" id="p2-allInput" multiple accept=".xlsx,.xls,.csv,.pdf,application/pdf" style="display:none;"></div>
+      <div class="p2-chips"><div class="p2-chip" id="p2c-order"></div><div class="p2-chip" id="p2c-kerry"></div><div class="p2-chip" id="p2c-post"></div></div>
+      <div class="gift-note no-print" id="p2-allNote" style="display:none;"></div>
+    </div>
+    
+      <div class="panel no-print" id="p2-orderPanel">
         <h2>上傳 LINE 出貨回填範本</h2>
         <div class="desc">從 LINE 賣家後台下載的「Order_To_Ship_Mass_Shipping」回填範本,裡面已經列好訂單,只是「貨運業者代碼」「物流單編號」還是空的。</div>
         <div class="dropzone" id="p2-orderDropzone" onclick="document.getElementById('p2-orderInput').click()">
@@ -1745,7 +1778,7 @@
         </div>
       </div>
 
-      <div class="panel no-print">
+      <div class="panel no-print" id="p2-kerryPanel">
         <h2>上傳黑貓追蹤匯出檔</h2>
         <div class="desc">黑貓收件完成後,從黑貓系統匯出的追蹤檔(訂單編號、託運單號),用來確認今天哪些訂單真的出貨了。<b>今天沒有黑貓的單,這一個可以不放。</b></div>
         <div class="dropzone" id="p2-kerryDropzone" onclick="document.getElementById('p2-kerryInput').click()">
@@ -1768,10 +1801,10 @@
 
       <div class="panel no-print">
         <div class="btn-row">
-          <button class="primary" id="p2-processBtn" onclick="processReconcile()" disabled>比對出貨結果</button>
+          <button class="primary" id="p2-processBtn" onclick="processReconcile()" disabled>自動配對,產生回報檔</button>
           <button class="ghost" id="p2-resetBtn" onclick="resetPage2()" style="display:none;">重新開始</button>
         </div>
-        <div class="desc" style="margin-top:8px;">LINE 回填範本一定要放,黑貓追蹤檔和郵局執據至少放一個。</div>
+        <div class="desc" style="margin-top:8px;">LINE 回填範本一定要放;黑貓追蹤檔、郵局執據有就放,沒有的不用(那天沒有黑貓或沒有郵局都可以),但至少要有一個。</div>
       </div>
 
       <div class="panel no-print" id="p2-errorPanel" style="display:none;">
@@ -2058,7 +2091,7 @@
 
 <script>
 const TEST_BUILD = true;   // 測試版(post-test.html)只有這一行是 true,其他完全一樣;測好要換成正式版時,把它改成 false 放回 index.html 即可
-const APP_VERSION = '20261010-76'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261010-77'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -5794,12 +5827,14 @@ function handleP2KerryFile(file){
 }
 function checkP2Ready(){
   document.getElementById('p2-processBtn').disabled = !(p2OrderFile && (p2KerryFile || p2PostFile || postReceiptLoad().length > 0));   // 第 3 步放過執據的話,不用再放
+  renderP2Chips();
 }
 
 function resetPage2(){
   p2OrderFile = null;
   p2KerryFile = null;
   p2PostFile = null;
+  p2OrderInfo = null; p2KerryInfo = null; p2LastMsgs = []; renderP2Chips([]);   // 重新開始:狀態列也要跟著清空
   p2Breakdown = null;
   reportRows = [];
   unmatchedOrders = [];
@@ -9036,10 +9071,99 @@ function lfRenderStep4(){
 }
 function lfOpenPdf(kind){ const u = lfPdf.urls[kind]; if(!u) return; window.open(u, '_blank'); const n = document.getElementById('lfNoteS4'); if(n){ n.innerHTML = '已在新分頁開啟。請在那個分頁按 <b>Ctrl + P</b> 列印(' + (kind === 'label' ? '放標籤紙' : 'A4 印 2 份') + ')。'; n.style.display = 'block'; n.style.borderColor = ''; } }
 function lfDownloadPdf(kind){ const u = lfPdf.urls[kind], f = lfPdf[kind]; if(!u || !f) return; const a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
-setTimeout(() => { lfInitShots(); lfWireStep3(); updateLineFlow(); }, 0);   // 頁面一打開就接好圖片和第 3 步的框
+setTimeout(() => { lfInitShots(); lfInitSteps(); lfInitLaunch(); lfWireStep3(); p2WireAll(); updateLineFlow(); }, 0);   // 頁面一打開就接好圖片和第 3 步的框
+// ===== 步驟可以縮放(記得上次收了哪些)=====
+const LF_CLOSED_KEY = 'jeidi_lf_closed_v1';
+function lfGuideKey(li){ const g = li.closest('.lf-guide'); return g && g.id === 'lfGuideKerry' ? 'kerry' : 'post'; }
+function lfClosedLoad(){ try{ const o = JSON.parse(localStorage.getItem(LF_CLOSED_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; }catch(e){ return {}; } }
+function lfClosedSave(){ try{ const o = {}; ['post', 'kerry'].forEach(k => { const ol = document.querySelector(k === 'post' ? '#lfGuidePost > ol' : '#lfGuideKerry > ol'); if(ol) o[k] = [...ol.children].map(li => li.classList.contains('lf-closed')); }); localStorage.setItem(LF_CLOSED_KEY, JSON.stringify(o)); }catch(e){} }
+function lfToggleStep(li){ li.classList.toggle('lf-closed'); lfClosedSave(); }
+function lfAllSteps(key, closed){ const ol = document.querySelector(key === 'kerry' ? '#lfGuideKerry > ol' : '#lfGuidePost > ol'); if(!ol) return; [...ol.children].forEach(li => li.classList.toggle('lf-closed', !!closed)); lfClosedSave(); }
+function lfInitSteps(){ const o = lfClosedLoad(); ['post', 'kerry'].forEach(k => { const ol = document.querySelector(k === 'post' ? '#lfGuidePost > ol' : '#lfGuideKerry > ol'); if(!ol || !Array.isArray(o[k])) return; [...ol.children].forEach((li, i) => li.classList.toggle('lf-closed', !!o[k][i])); }); }
+// ===== 打開電腦裡的郵政軟體(網頁沒辦法直接開程式;要在這台電腦做一次性設定,讓「jeidipost://」這個網址能啟動軟體)=====
+const LF_PS_SETUP = "$ErrorActionPreference = 'Stop'\nAdd-Type -AssemblyName System.Windows.Forms\nfunction Show-Msg($text, $icon) { [System.Windows.Forms.MessageBox]::Show($text, 'JEIDI 開啟郵政軟體', 'OK', $icon) | Out-Null }\ntry {\n  $exe = $null\n  $wd = $null\n  # 1) 先看桌面上有沒有指到郵政軟體的捷徑\n  $sh = New-Object -ComObject WScript.Shell\n  $desks = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory')) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }\n  foreach ($d in $desks) {\n    foreach ($f in (Get-ChildItem -LiteralPath $d -Filter '*.lnk' -ErrorAction SilentlyContinue)) {\n      $lnk = $sh.CreateShortcut($f.FullName)\n      $t = [string]$lnk.TargetPath\n      if ($t -match '\\.exe$' -and (Test-Path -LiteralPath $t) -and ($t -match 'postal' -or $f.Name -match '郵政|託運|postal')) {\n        $exe = $t\n        $wd = [string]$lnk.WorkingDirectory\n        break\n      }\n    }\n    if ($exe) { break }\n  }\n  # 2) 找不到捷徑:在常見的資料夾裡找 postalTag*.exe\n  if (-not $exe) {\n    $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, 'C:\\', $env:USERPROFILE) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }\n    foreach ($r in $roots) {\n      $hit = Get-ChildItem -LiteralPath $r -Filter 'postalTag*.exe' -Recurse -Depth 3 -ErrorAction SilentlyContinue | Select-Object -First 1\n      if ($hit) { $exe = $hit.FullName; break }\n    }\n  }\n  # 3) 還是找不到:請使用者自己選\n  if (-not $exe) {\n    $dlg = New-Object System.Windows.Forms.OpenFileDialog\n    $dlg.Title = '請選擇「郵政託運單列印管理系統」的程式檔(例如 postalTag103.exe)'\n    $dlg.Filter = '程式 (*.exe)|*.exe'\n    if ($dlg.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { Show-Msg '沒有選擇程式,已取消。' 'Warning'; exit }\n    $exe = $dlg.FileName\n  }\n  if (-not $wd) { $wd = Split-Path -Parent $exe }\n  # 只寫在「目前使用者」的登錄檔(HKCU),不需要系統管理員\n  $key = 'HKCU:\\Software\\Classes\\jeidipost'\n  New-Item -Path $key -Force | Out-Null\n  Set-ItemProperty -Path $key -Name '(default)' -Value 'URL:JEIDI Open Post Software'\n  New-ItemProperty -Path $key -Name 'URL Protocol' -Value '' -Force | Out-Null\n  New-Item -Path ($key + '\\shell\\open\\command') -Force | Out-Null\n  $cmd = 'cmd.exe /c start \"\" /D \"' + $wd + '\" \"' + $exe + '\"'\n  Set-ItemProperty -Path ($key + '\\shell\\open\\command') -Name '(default)' -Value $cmd\n  Show-Msg (\"設定完成。`n`n之後在出貨助手按「打開郵政軟體」,就會開啟:`n\" + $exe + \"`n`n第一次 Chrome 會問要不要開啟,請選「一律允許」。\") 'Information'\n} catch {\n  Show-Msg (\"設定失敗:\" + $_.Exception.Message) 'Error'\n}\n", LF_PS_REMOVE = "$ErrorActionPreference = 'Stop'\nAdd-Type -AssemblyName System.Windows.Forms\ntry {\n  Remove-Item -Path 'HKCU:\\Software\\Classes\\jeidipost' -Recurse -Force -ErrorAction SilentlyContinue\n  [System.Windows.Forms.MessageBox]::Show('已移除「打開郵政軟體」的設定。', 'JEIDI 開啟郵政軟體', 'OK', 'Information') | Out-Null\n} catch {\n  [System.Windows.Forms.MessageBox]::Show(('移除失敗:' + $_.Exception.Message), 'JEIDI 開啟郵政軟體', 'OK', 'Error') | Out-Null\n}\n";
+function lfNavigate(u){ const a = document.createElement('a'); a.href = u; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove(); }
+function lfOpenPostSoftware(){ lfNavigate('jeidipost://open'); const h = document.getElementById('lfOpenHint'); if(h) h.textContent = '已送出。第一次 Chrome 會問要不要開啟,請選「一律允許」。完全沒反應的話,請先做下面的一次性設定。'; }
+function lfBatWrap(ps){ return '@echo off\r\nchcp 65001 >nul\r\npowershell -NoProfile -ExecutionPolicy Bypass -Command "$s = [System.IO.File]::ReadAllText(\'%~f0\', [System.Text.Encoding]::UTF8); $i = $s.LastIndexOf(\'#PS-START#\'); Invoke-Expression $s.Substring($i + 10)"\r\nexit /b\r\n#PS-START#\r\n' + ps.replace(/\r?\n/g, '\r\n'); }
+function lfDownloadText(text, filename){ const u = URL.createObjectURL(new Blob([text], {type: 'application/octet-stream'})), a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
+function lfDownloadLaunchSetup(){ lfDownloadText(lfBatWrap(LF_PS_SETUP), 'jeidi_setup_open_post_software.bat'); }
+function lfDownloadLaunchRemove(){ lfDownloadText(lfBatWrap(LF_PS_REMOVE), 'jeidi_remove_open_post_software.bat'); }
+function lfInitLaunch(){ const p = document.getElementById('lfLaunchPre'); if(p) p.textContent = LF_PS_SETUP; }
+// ===== 出貨回報:一個框丟全部檔案,自己判斷是什麼、自己配對 =====
+var p2OrderInfo = null, p2KerryInfo = null, p2LastMsgs = [];
+async function p2ReadSheetRows(f){
+  let wb = null;
+  try{ wb = XLSX.read(new Uint8Array(await readArrayBuffer(f)), {type: 'array'}); }catch(e1){ try{ wb = XLSX.read(await readBinaryString(f), {type: 'binary'}); }catch(e2){ throw e1; } }
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, defval: ''});
+}
+async function p2ClassifyFile(f){
+  const nm = f.name.toLowerCase(), q = '「' + f.name + '」';
+  if(nm.endsWith('.pdf')){
+    const k = lfKind(await lfPdfText(f));
+    if(k === 'receipt') return {kind: 'post'};
+    if(k === 'label') return {kind: 'bad', msg: q + '是地址標籤,回報用不到,不用放這裡。'};
+    return {kind: 'bad', msg: q + '看不出是郵局執據。請放「交寄大宗 普掛函件 執據」PDF。'};
+  }
+  if(nm.endsWith('.csv')){
+    const rows = parseCSV(await readAsBig5Text(f)), h = (rows[0] || []).map(x => String(x).replace(/[\s"]/g, ''));
+    if(h.includes('訂單編號') && h.includes('託運單號')) return {kind: 'kerry', n: rows.slice(1).filter(r => r.some(c => String(c).trim() !== '')).length};
+    return {kind: 'bad', msg: q + '不是黑貓追蹤檔(找不到「訂單編號」「託運單號」欄位)。'};
+  }
+  if(nm.endsWith('.xlsx') || nm.endsWith('.xls')){
+    const rows = await p2ReadSheetRows(f), h = (rows[0] || []).map(x => String(x).replace(/\s/g, ''));
+    if(h.includes('訂單編號') && h.includes('貨運業者代碼') && h.includes('物流單編號')) return {kind: 'order', n: rows.slice(1).filter(r => r.some(c => String(c).trim() !== '')).length};
+    return {kind: 'bad', msg: q + '不是 LINE 的回填範本(找不到「訂單編號」「貨運業者代碼」「物流單編號」欄位)。'};
+  }
+  return {kind: 'bad', msg: q + '的檔案類型我不認得(要 .xlsx、.csv 或 .pdf)。'};
+}
+async function p2AddFiles(files){
+  document.getElementById('p2-errorPanel').style.display = 'none';
+  const msgs = [];
+  for(const f of Array.from(files)){
+    let r; try{ r = await p2ClassifyFile(f); }catch(err){ r = {kind: 'bad', msg: '讀不了「' + f.name + '」:' + err.message}; }
+    if(r.kind === 'order'){ p2OrderInfo = {n: r.n}; handleP2OrderFile(f); }
+    else if(r.kind === 'kerry'){ p2KerryInfo = {n: r.n}; handleP2KerryFile(f); }
+    else if(r.kind === 'post'){ handleP2PostFile(f); }
+    else msgs.push(r.msg);
+  }
+  renderP2Chips(msgs);
+}
+function p2ClearSlot(k){
+  const set = (id, t) => { const e = document.getElementById(id); if(e) e.textContent = t; };
+  if(k === 'order'){ p2OrderFile = null; p2OrderInfo = null; set('p2-order-filename', ''); }
+  if(k === 'kerry'){ p2KerryFile = null; p2KerryInfo = null; set('p2-kerry-filename', ''); }
+  if(k === 'post'){ p2PostFile = null; set('p2-post-filename', ''); }
+  p2LastMsgs = []; checkP2Ready();
+}
+function renderP2Chips(msgs){
+  if(msgs !== undefined) p2LastMsgs = msgs;
+  const el = id => document.getElementById(id); if(!el('p2c-order')) return;
+  const st = postReceiptLoad(), last = st[st.length - 1], nStored = st.reduce((a, x) => a + x.rows.length, 0);
+  const chip = (id, cls, icon, name, sub, btn) => { const e = el(id); e.className = 'p2-chip ' + cls; e.innerHTML = '<span class="p2-ic">' + icon + '</span><div class="p2-nm"><b>' + name + '</b><small>' + sub + '</small></div>' + (btn || ''); };
+  const x = k => '<button onclick="p2ClearSlot(\'' + k + '\')">移除</button>';
+  if(p2OrderFile) chip('p2c-order', 'ok', '✅', 'LINE 回填範本', escapeHtml(p2OrderFile.name) + (p2OrderInfo ? '(' + p2OrderInfo.n + ' 張訂單)' : ''), x('order'));
+  else chip('p2c-order', 'need', '⬜', 'LINE 回填範本(一定要)', '從 LINE 賣家中心下載的「Order_To_Ship_Mass_Shipping」.xlsx');
+  if(p2KerryFile) chip('p2c-kerry', 'ok', '✅', '黑貓追蹤檔', escapeHtml(p2KerryFile.name) + (p2KerryInfo ? '(' + p2KerryInfo.n + ' 筆)' : ''), x('kerry'));
+  else chip('p2c-kerry', '', '➖', '黑貓追蹤檔(沒有也可以)', '今天沒有黑貓的單,就不用放');
+  if(p2PostFile) chip('p2c-post', 'ok', '✅', '郵局執據', escapeHtml(p2PostFile.name), x('post'));
+  else if(st.length) chip('p2c-post', 'ok', '✅', '郵局執據:用第 3 步記住的', '最近一份 ' + escapeHtml((last.meta && last.meta.dateText) || '') + '(' + last.rows.length + ' 筆),共記了 ' + nStored + ' 筆', '<button onclick="postReceiptClear()">清除記住的</button>');
+  else chip('p2c-post', '', '➖', '郵局執據(沒有也可以)', '今天沒有郵局的單,就不用放;第 3 步放過的會自動用');
+  const note = el('p2-allNote'), lines = (p2LastMsgs || []).map(m => '<div style="color:var(--warn);">⚠ ' + escapeHtml(m) + '</div>');
+  if(p2OrderFile && !p2KerryFile && !p2PostFile && !st.length) lines.push('<div>還缺:黑貓追蹤檔或郵局執據(至少要有一個)。</div>');
+  else if(!p2OrderFile && (p2KerryFile || p2PostFile || st.length)) lines.push('<div>還缺:LINE 回填範本。</div>');
+  note.innerHTML = lines.join(''); note.style.display = lines.length ? 'block' : 'none';
+}
+function p2WireAll(){
+  const d = document.getElementById('p2-allDrop'), i = document.getElementById('p2-allInput'); if(!d || !i) return;
+  d.onclick = () => i.click();
+  i.onchange = e => { if(e.target.files.length) p2AddFiles(e.target.files); i.value = ''; };
+  d.ondragover = e => { e.preventDefault(); d.classList.add('drag'); }; d.ondragleave = () => d.classList.remove('drag');
+  d.ondrop = e => { e.preventDefault(); d.classList.remove('drag'); if(e.dataTransfer.files.length) p2AddFiles(e.dataTransfer.files); };
+  renderP2Chips();
+}
 function goLineReport(which){
   switchPage(2);
-  setTimeout(() => { const e = document.getElementById(which === 'post' ? 'p2-postDropzone' : 'p2-kerryDropzone'); if(!e) return; e.scrollIntoView({behavior: 'smooth', block: 'center'}); e.classList.add('lf-flash'); setTimeout(() => e.classList.remove('lf-flash'), 2400); }, 60);
+  setTimeout(() => { const e = document.getElementById('p2-allDrop'); if(!e) return; e.scrollIntoView({behavior: 'smooth', block: 'center'}); e.classList.add('lf-flash'); setTimeout(() => e.classList.remove('lf-flash'), 2400); }, 60);
 }
 // 今天不寄的訂單(標了「缺貨」或「明天出」):不放進郵局匯入檔、郵費單、黑貓匯入檔。之後補齊、或隔天再匯出就會帶進去(沒有匯出過,所以不會被當成重複)
 function exportHeldOrderIds(){
@@ -9088,7 +9212,7 @@ function renderP2StoredReceiptNote(){
   const e = document.getElementById('p2-postStored'); if(!e) return;
   const st = postReceiptLoad(); if(!st.length){ e.style.display = 'none'; e.innerHTML = ''; return; }
   const last = st[st.length - 1], n = st.reduce((a, x) => a + x.rows.length, 0);
-  e.innerHTML = '✅ <b>已記住第 3 步放過的執據</b>:最近一份是 ' + escapeHtml((last.meta && last.meta.dateText) || '') + '(' + last.rows.length + ' 筆),共記了 ' + n + ' 筆。<b>這裡不用再放</b>,上傳 LINE 回填範本、按「比對出貨結果」就會用它;要改用別的執據才放在下面。<button class="lf-btn" onclick="postReceiptClear()">清除記住的</button>';
+  e.innerHTML = '✅ <b>已記住第 3 步放過的執據</b>:最近一份是 ' + escapeHtml((last.meta && last.meta.dateText) || '') + '(' + last.rows.length + ' 筆),共記了 ' + n + ' 筆。<b>這裡不用再放</b>,上傳 LINE 回填範本、按「自動配對,產生回報檔」就會用它。<button class="lf-btn" onclick="postReceiptClear()">清除記住的</button>';
   e.style.display = 'block';
 }
 async function handlePostReceiptFile(file, noteId){
