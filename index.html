@@ -435,6 +435,9 @@
   .lf-drop small{display:block;font-weight:400;color:var(--ink-soft);margin-top:5px;font-size:12.5px;word-break:break-all;}
   .lf-drop:hover,.lf-drop.drag{border-color:var(--sage);background:var(--ok-soft);}
   .lf-drop.has-file{border-style:solid;border-color:var(--sage);background:var(--ok-soft);}
+  #lfDropAll{border:2px dashed #8C9A78;background:#FAF8F2;border-radius:12px;padding:22px 12px;margin:10px 0;cursor:pointer;}
+  #lfDropAll p{font-weight:700;font-size:15px;color:var(--ink);margin:0 0 4px;}
+  #lfDropAll:hover,#lfDropAll.drag{border-color:var(--sage);background:var(--ok-soft);}
   .lf-print{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#F6F3EA;border-radius:10px;padding:10px 14px;margin:8px 0;}
   .lf-pi{flex:1;min-width:230px;}
   .lf-pi small{display:block;color:var(--ink-soft);font-size:12.5px;}
@@ -1561,7 +1564,8 @@
         <ol>
           <li class="lf-step lf-closed"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>列印地址標籤</b><span class="lf-stn">先把缺貨、明天出的標好(這兩種不會放進匯出檔),再按下面兩顆。<b>匯出要在「確認完成揀貨」之前</b>(確認後的訂單會從清單消失)。</span></span><span class="lf-chev">▾</span></div><div class="lf-actarea"><div class="lf-actrow"><button class="lf-act" id="lfDlPost" onclick="downloadPostXlsx()">⬇ 下載「郵政軟體匯入檔」</button><span class="lf-hint" id="lfPostHint"></span></div>
             <div class="gift-note no-print" id="lfNoteS1" style="display:none;"></div>
-            <div class="lf-actrow"><button class="lf-act" id="lfOpenSw" onclick="lfOpenPostSoftware()">🖥 打開郵政軟體</button><span class="lf-hint" id="lfOpenHint">沒反應?第一次要先做一次性設定(展開這一步,在最下面)</span></div></div><div class="lf-body"><span class="lf-line">a. 在軟體上排按<b>「B.外部交寄資料匯入」</b>(紅框)。</span>
+            <div class="lf-actrow"><button class="lf-act" id="lfOpenSw" onclick="lfOpenPostSoftware()">🖥 打開郵政軟體</button><span class="lf-hint" id="lfOpenHint">沒反應?第一次要先做一次性設定(展開這一步,在最下面)</span></div>
+            <div class="lf-actrow"><span class="lf-hint" style="margin:0 6px 0 0;">軟體登入(一般模式):帳號 <b>1</b>,密碼 <b>Post01</b></span><button class="lf-act ghost" id="lfCopyPw" onclick="lfCopyPw()">📋 複製密碼</button></div></div><div class="lf-body"><span class="lf-line">a. 在軟體上排按<b>「B.外部交寄資料匯入」</b>(紅框)。</span>
             <img class="lf-shot" data-shot="menuB" alt="主畫面:上排的 B.外部交寄資料匯入">
             <span class="lf-line">b. 照下圖:<b>❶ 郵件種類選「普掛函件」</b>;<b>❷ 交寄日期要是今天</b>(它會停在上次的日期,不改的話執據和郵費單的日期都會錯);❸ 按「瀏覽」選剛下載的檔案;❹ 按「3.開啟檔案」;❺ 按「4.開始轉換」。</span>
             <img class="lf-shot" data-shot="importWin" alt="外部交寄資料匯入視窗">
@@ -1583,13 +1587,12 @@
             <img class="lf-shot" data-shot="printDlg" alt="列印視窗:Microsoft Print to PDF">
             <span class="lf-line">d. 再切到<b>❶「編輯郵件內容」→ ❷ 按「列印大宗執據」</b>,一樣印成 PDF 存檔。這個是<b>大宗執據 PDF</b>。</span>
             <img class="lf-shot" data-shot="editTab" alt="編輯郵件內容:列印大宗執據"></div></li>
-<li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>把兩個 PDF 放進來</b><span class="lf-stn">軟體存好的「地址標籤」和「大宗執據」,各放進對應的框,再按「確認」。放反了沒關係,我會幫您對調。</span></span></div><div class="lf-actarea">
-            <div class="lf-drops">
-              <div class="lf-drop" id="lfDropLabel">📄 地址標籤 PDF<small id="lfNameLabel">拖進來,或點這裡選檔案</small></div>
-              <div class="lf-drop" id="lfDropReceipt">📄 大宗執據 PDF<small id="lfNameReceipt">拖進來,或點這裡選檔案</small></div>
-            </div>
-            <input type="file" id="lfInLabel" accept=".pdf,application/pdf" style="display:none;"><input type="file" id="lfInReceipt" accept=".pdf,application/pdf" style="display:none;">
-            <button class="guide-btn" id="lfConfirm" disabled>確認</button><span class="lf-hint" id="lfConfirmHint">還缺:地址標籤 PDF、大宗執據 PDF</span>
+<li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>把兩個 PDF 放進來</b><span class="lf-stn">軟體存好的兩個 PDF(地址標籤、大宗執據)一次丟進下面的框,不用分哪個是哪個,我會自己分。放好按「確認」。</span></span></div><div class="lf-actarea">
+            <div class="dropzone" id="lfDropAll"><p>📄 把兩個 PDF 一次丟進來</p><small style="color:var(--ink-soft);">拖進來,或點這裡選檔案(可以一次選兩個)</small></div>
+            <input type="file" id="lfInAll" multiple accept=".pdf,application/pdf" style="display:none;">
+            <div class="p2-chips"><div class="p2-chip" id="lfChipLabel"></div><div class="p2-chip" id="lfChipReceipt"></div></div>
+            <div class="gift-note no-print" id="lfDropNote" style="display:none;"></div>
+            <div style="margin-top:8px;"><button class="guide-btn" id="lfConfirm" disabled>確認</button><span class="lf-hint" id="lfConfirmHint">還缺:地址標籤 PDF、大宗執據 PDF</span></div>
             <div class="gift-note no-print" id="lfNoteS3" style="display:none;"></div></div></li>
 <li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>印出來</b><span class="lf-stn">第 3 步按「確認」之後,可以印的東西就會出現在下面。</span></span></div><div class="lf-actarea">
             <div id="lfStep4"><div class="lf-wait">⏳ 還沒按「確認」。</div></div>
@@ -2092,7 +2095,7 @@
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261010-79'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261010-81'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -9011,22 +9014,35 @@ function lfInitShots(){ Object.keys(LF_SHOTS).forEach(k => document.querySelecto
 function lfZoom(src){ let b = document.getElementById('lfLightbox'); if(!b){ b = document.createElement('div'); b.id = 'lfLightbox'; b.innerHTML = '<img alt="">'; b.onclick = () => { b.style.display = 'none'; }; document.body.appendChild(b); } b.querySelector('img').src = src; b.style.display = 'flex'; }
 function flowEl(oldId, newId){ return document.getElementById(isLineFlow() ? newId : oldId); }   // LINE 流程的說明和按鈕在步驟裡(新編號);其他通路還是原本的位置
 var lfPdf = {label: null, receipt: null, ready: false, urls: {}, nLabel: 0, nReceipt: 0, dateWarn: ''};
-function lfResetPdfs(){ ['label', 'receipt'].forEach(k => { if(lfPdf.urls[k]){ try{ URL.revokeObjectURL(lfPdf.urls[k]); }catch(e){} } }); lfPdf = {label: null, receipt: null, ready: false, urls: {}, nLabel: 0, nReceipt: 0, dateWarn: ''}; lfRefreshStep3(); lfRenderStep4(); const n = document.getElementById('lfNoteS3'); if(n){ n.style.display = 'none'; n.innerHTML = ''; } }
+function lfResetPdfs(){ ['label', 'receipt'].forEach(k => { if(lfPdf.urls[k]){ try{ URL.revokeObjectURL(lfPdf.urls[k]); }catch(e){} } }); lfPdf = {label: null, receipt: null, ready: false, urls: {}, nLabel: 0, nReceipt: 0, dateWarn: ''}; lfDropMsgs = []; lfRefreshStep3(); lfRenderStep4(); const n = document.getElementById('lfNoteS3'); if(n){ n.style.display = 'none'; n.innerHTML = ''; } }
+var lfDropMsgs = [];
 function lfRefreshStep3(){
-  const set = (id, t) => { const e = document.getElementById(id); if(e) e.textContent = t; };
-  [['Label', 'label'], ['Receipt', 'receipt']].forEach(([K, slot]) => { const d = document.getElementById('lfDrop' + K); if(!d) return; d.classList.toggle('has-file', !!lfPdf[slot]); set('lfName' + K, lfPdf[slot] ? '✓ ' + lfPdf[slot].name : '拖進來,或點這裡選檔案'); });
-  const miss = [!lfPdf.label ? '地址標籤 PDF' : '', !lfPdf.receipt ? '大宗執據 PDF' : ''].filter(Boolean), b = document.getElementById('lfConfirm');
-  if(b) b.disabled = miss.length > 0; set('lfConfirmHint', miss.length ? '還缺:' + miss.join('、') : '兩個都放好了,按「確認」');
+  const el = id => document.getElementById(id); if(!el('lfChipLabel')) return;
+  const chip = (id, slot, nm) => { const f = lfPdf[slot], e = el(id); e.className = 'p2-chip ' + (f ? 'ok' : 'need'); e.innerHTML = '<span class="p2-ic">' + (f ? '✅' : '⬜') + '</span><div class="p2-nm"><b>' + nm + '</b><small>' + (f ? escapeHtml(f.name) : '還沒放') + '</small></div>' + (f ? '<button onclick="lfClearPdf(\'' + slot + '\')">移除</button>' : ''); };
+  chip('lfChipLabel', 'label', '地址標籤 PDF'); chip('lfChipReceipt', 'receipt', '大宗執據 PDF');
+  const miss = [!lfPdf.label ? '地址標籤 PDF' : '', !lfPdf.receipt ? '大宗執據 PDF' : ''].filter(Boolean), b = el('lfConfirm'), h = el('lfConfirmHint');
+  if(b) b.disabled = miss.length > 0; if(h) h.textContent = miss.length ? '還缺:' + miss.join('、') : '兩個都放好了,按「確認」';
+  const n = el('lfDropNote'); if(n){ n.innerHTML = lfDropMsgs.map(m => '<div style="color:var(--warn);">⚠ ' + escapeHtml(m) + '</div>').join(''); n.style.display = lfDropMsgs.length ? 'block' : 'none'; }
 }
-function lfSetPdf(slot, file){ if(!file) return; lfPdf[slot] = file; lfPdf.ready = false; lfRefreshStep3(); lfRenderStep4(); }
+function lfClearPdf(slot){ lfPdf[slot] = null; lfPdf.ready = false; lfDropMsgs = []; lfRefreshStep3(); lfRenderStep4(); }
+async function lfAddFiles(files){   // 丟進來的檔案,讀內容判斷是地址標籤還是大宗執據,放到對的位置
+  const msgs = [];
+  for(const f of Array.from(files)){
+    if(!(/\.pdf$/i.test(f.name) || f.type === 'application/pdf')){ msgs.push('「' + f.name + '」不是 PDF。請放軟體印出來的兩個 PDF。'); continue; }
+    let k = 'unknown'; try{ k = lfKind(await lfPdfText(f)); }catch(e){ msgs.push('讀不了「' + f.name + '」:' + e.message); continue; }
+    if(k === 'unknown'){ msgs.push('「' + f.name + '」看不出是地址標籤還是大宗執據。請放軟體印出來的 PDF。'); continue; }
+    const slot = k === 'label' ? 'label' : 'receipt', nm = slot === 'label' ? '地址標籤' : '大宗執據';
+    if(lfPdf[slot] && lfPdf[slot].name !== f.name) msgs.push('已經有一個' + nm + '了(' + lfPdf[slot].name + '),換成「' + f.name + '」。');
+    lfPdf[slot] = f; lfPdf.ready = false;
+  }
+  lfDropMsgs = msgs; lfRefreshStep3(); lfRenderStep4();
+}
 function lfWireStep3(){
-  [['Label', 'label', 'receipt'], ['Receipt', 'receipt', 'label']].forEach(([K, slot, other]) => {
-    const d = document.getElementById('lfDrop' + K), i = document.getElementById('lfIn' + K); if(!d || !i) return;
-    d.onclick = () => i.click();
-    i.onchange = e => { if(e.target.files.length) lfSetPdf(slot, e.target.files[0]); i.value = ''; };
-    d.ondragover = e => { e.preventDefault(); d.classList.add('drag'); }; d.ondragleave = () => d.classList.remove('drag');
-    d.ondrop = e => { e.preventDefault(); d.classList.remove('drag'); const fs = e.dataTransfer.files; if(fs.length){ lfSetPdf(slot, fs[0]); if(fs.length > 1) lfSetPdf(other, fs[1]); } };   // 一次拖兩個進來也可以
-  });
+  const d = document.getElementById('lfDropAll'), i = document.getElementById('lfInAll'); if(!d || !i) return;
+  d.onclick = () => i.click();
+  i.onchange = e => { if(e.target.files.length) lfAddFiles(e.target.files); i.value = ''; };
+  d.ondragover = e => { e.preventDefault(); d.classList.add('drag'); }; d.ondragleave = () => d.classList.remove('drag');
+  d.ondrop = e => { e.preventDefault(); d.classList.remove('drag'); if(e.dataTransfer.files.length) lfAddFiles(e.dataTransfer.files); };
   const c = document.getElementById('lfConfirm'); if(c) c.onclick = confirmPostPdfs;
   lfRefreshStep3();
 }
@@ -9175,6 +9191,14 @@ function lfExportCheckBeforeConfirm(doneIdx){
     const what = [post.length ? '郵局 ' + post.length + ' 張' : '', kerry.length ? '黑貓 ' + kerry.length + ' 張' : ''].filter(Boolean).join('、');
     return confirm('這批要確認的訂單裡,還有 ' + what + ' 還沒匯出匯入檔。\n\n確認完成揀貨之後,這些訂單會從清單消失,就沒辦法再匯出了(標籤會少印)。\n\n按「取消」:先回去下載匯入檔。\n按「確定」:這些不需要匯出,直接確認。');
   }catch(e){ return true; }
+}
+// 郵政軟體「一般模式」的登入密碼(手冊上的預設值):按一下複製,到軟體貼上
+async function lfCopyPw(){
+  const b = document.getElementById('lfCopyPw'), pw = 'Post01'; let ok = false;
+  try{ await navigator.clipboard.writeText(pw); ok = true; }
+  catch(e){ try{ const t = document.createElement('textarea'); t.value = pw; t.style.cssText = 'position:fixed;left:-999px;top:0;'; document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove(); }catch(e2){ ok = false; } }
+  if(b){ b.dataset.t0 = b.dataset.t0 || b.textContent; b.textContent = ok ? '✅ 已複製,貼上即可' : '複製失敗,請自己輸入 Post01'; setTimeout(() => { b.textContent = b.dataset.t0; }, 2500); }
+  return ok;
 }
 function goLineReport(which){
   switchPage(2);
