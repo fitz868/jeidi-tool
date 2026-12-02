@@ -2204,7 +2204,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261202-110'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261202-111'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -9730,6 +9730,7 @@ async function feeBuildPdf(d){
   const FONT = '"Microsoft JhengHei","PingFang TC","Noto Sans CJK TC","Noto Sans TC",sans-serif';
   const T = (txt, x, y, o) => { o = o || {}; g.font = (o.bold ? 'bold ' : '') + ((o.size || 8) * k) + 'px ' + FONT; g.textAlign = o.align || 'center'; g.fillText(String(txt), x * k, y * k); };
   T(d.sender, 60.3, 81.4, {align: 'left', size: 7.7}); T(d.contract, 60.3, 92.9, {align: 'left', size: 7.7}); T(d.dateText, 241, 92.9, {align: 'left', size: 7.7});
+  T('第　　　　　號', 574, 66, {align: 'right', size: 10});   // 右上角:「第 ＿＿ 號」留白,手寫號碼
   d.lines.forEach((ln, i) => {
     const y = 117.7 + 14.6 * i + 10.4;
     T(d.typeText, 116.3, y); T(ln.n, 192.4, y); T(ln.label, 220.3, y, {size: 7.2}); T(ln.fee, 252.2, y); T(ln.n * ln.fee, 314.9, y);
