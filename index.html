@@ -152,6 +152,9 @@
   .osh-form input,.osh-form select{font-family:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);width:100%;box-sizing:border-box;}
   .osh-form .osh-wide{grid-column:span 2;}
   .osh-form button.primary{padding:10px 22px;font-size:15px;}
+  .osh-items{font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);width:100%;box-sizing:border-box;grid-column:span 4 !important;resize:vertical;}
+  .osh-cp{border:1px solid var(--line);background:transparent;border-radius:6px;padding:0 6px;font-size:12px;line-height:20px;cursor:pointer;margin-left:4px;color:inherit;vertical-align:middle;}
+  .osh-cp:active{background:var(--line);}
   .osh-chip{display:inline-block;padding:2px 9px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:700;margin-right:6px;white-space:nowrap;}
   .osh-addr{flex:1 1 220px;min-width:0;margin:0 8px;word-break:break-all;}
   @media (max-width:640px){ .osh-form{grid-template-columns:1fr 1fr;} .osh-form .osh-wide{grid-column:span 2;} }
@@ -1182,6 +1185,8 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 .ship-order .so-s{border:1px solid var(--border,#ccc);border-radius:999px;padding:3px 10px;background:transparent;color:inherit;cursor:pointer;font:inherit;}
 .ship-order .so-s.on{background:var(--accent,#2a6f4f);border-color:var(--accent,#2a6f4f);color:#fff;font-weight:700;}
 .ship-order .so-a{opacity:.5;}
+.lf-sd-chip{display:inline-block;margin:0 0 4px;padding:2px 8px;border-radius:6px;background:#fff3cd;color:#7a4b00;font-weight:700;}
+.lf-sd-row{background:#fff3cd;border-radius:8px;padding:6px 10px;gap:8px;align-items:center;flex-wrap:wrap;}
 .ecan-box{margin:0 0 10px;padding:10px 12px;border:1px solid var(--border,#ddd);border-radius:10px;background:var(--card,#fafafa);font-size:13px;}
 .ecan-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
 .ecan-link{font-weight:700;color:var(--accent,#2a6f4f);text-decoration:underline;}
@@ -1263,10 +1268,11 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
     <div class="modal-body">
       <div class="resend-form">
         <label class="rf-label">寄件方式</label><select id="oe-method"><option value="">寄件方式</option><option>7-11</option><option>全家</option><option>黑貓</option><option>郵局</option></select>
-        <label class="rf-label">寄件分類</label><select id="oe-category"><option value="">寄件分類</option><option>蔦屋</option><option>其他通路</option><option>其他</option></select>
+        <label class="rf-label">寄件分類</label><select id="oe-category" onchange="document.getElementById('oe-items-wrap').style.display = this.value === '蔦屋' ? '' : 'none'"><option value="">寄件分類</option><option>蔦屋</option><option>其他通路</option><option>其他</option></select>
         <label class="rf-label">收件人</label><input id="oe-name" maxlength="30" autocomplete="off">
         <label class="rf-label">電話</label><input id="oe-phone" inputmode="tel" maxlength="20" autocomplete="off">
         <label class="rf-label">地址(超商填門市)</label><input id="oe-addr" maxlength="120" autocomplete="off">
+        <div id="oe-items-wrap" style="display:none;"><label class="rf-label">進貨單品項(一行一項:品名 數量)</label><textarea id="oe-items" rows="5" maxlength="1500" style="width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);"></textarea></div>
         <label class="rf-label">備註</label><input id="oe-note" maxlength="60" autocomplete="off" onkeydown="if(event.key==='Enter') saveOtherEdit()">
         <button class="primary" id="oshEditSaveBtn" onclick="saveOtherEdit()">儲存</button>
         <div class="form-msg" id="oshEditMsg"></div>
@@ -1622,8 +1628,9 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
       <div class="lf-guide" id="lfGuidePost">
         <div class="lf-gh"><h3>📮 郵局怎麼做(8 步)</h3><span class="lf-tools"><button class="lf-btn" onclick="lfAllSteps('post', true)">全部收合</button><button class="lf-btn" onclick="lfAllSteps('post', false)">全部展開</button></span></div>
         <ol>
-          <li class="lf-step lf-closed"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>列印地址標籤</b><span class="lf-stn">先把缺貨、明天出的標好(這兩種不會放進匯出檔),再按下面兩顆。<b>匯出要在「確認完成揀貨」之前</b>(確認後的訂單會從清單消失)。</span></span><span class="lf-chev"><span class="lf-chev-t"></span><span class="lf-chev-i">▾</span></span></div><div class="lf-actarea"><div class="lf-actrow"><button class="lf-act" id="lfDlPost" onclick="downloadPostXlsx()">⬇ 下載「郵政軟體匯入檔」</button><span class="lf-hint" id="lfPostHint"></span></div>
+          <li class="lf-step lf-closed"><div class="lf-st" onclick="lfToggleStep(this.parentNode)"><span class="lf-stt"><b>列印地址標籤</b><span class="lf-stn"><b class="lf-sd-chip">📅 匯入軟體時,交寄日期要選 <span class="lf-sd-txt"></span></b><br>先把缺貨、明天出的標好(這兩種不會放進匯出檔),再按下面兩顆。<b>匯出要在「確認完成揀貨」之前</b>(確認後的訂單會從清單消失)。</span></span><span class="lf-chev"><span class="lf-chev-t"></span><span class="lf-chev-i">▾</span></span></div><div class="lf-actarea"><div class="lf-actrow"><button class="lf-act" id="lfDlPost" onclick="downloadPostXlsx()">⬇ 下載「郵政軟體匯入檔」</button><span class="lf-hint" id="lfPostHint"></span></div>
             <div class="gift-note no-print" id="lfNoteS1" style="display:none;"></div>
+            <div class="lf-actrow lf-sd-row"><span>📅 <b>交寄日期要選 <span class="lf-sd-txt"></span></b>(在軟體「外部交寄資料匯入」視窗裡改;不改的話,執據的日期會是錯的)</span><input type="date" class="post-ship-date" style="width:150px;" onchange="postShipSet(this.value)"></div>
             <div class="lf-actrow"><button class="lf-act" id="lfOpenSw" onclick="lfOpenPostSoftware()">🖥 打開郵政軟體</button><span class="lf-hint" id="lfOpenHint">第一次用?先按一下,沒反應的話畫面會告訴您怎麼做</span></div>
             <div class="lf-openbox" id="lfOpenBox" style="display:none;"></div>
             <div class="lf-actrow"><span class="lf-hint" style="margin:0 6px 0 0;">軟體登入(一般模式):帳號 <b>1</b>,密碼 <b>Post01</b></span><button class="lf-act ghost" id="lfCopyPw" onclick="lfCopyPw()">📋 複製密碼</button></div></div><div class="lf-body"><span class="lf-line">a. 在軟體上排按<b>「B.外部交寄資料匯入」</b>(紅框)。</span>
@@ -2036,6 +2043,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
         <select id="oshStore" class="osh-wide" style="display:none;" onchange="oshStoreFill()"><option value="">選蔦屋哪一間店(資訊會自動帶入)</option><option>高雄大立店</option><option>南港店</option><option>內湖店</option><option>松山店</option></select>
         <input type="text" id="oshName" maxlength="30" placeholder="收件人" autocomplete="off">
         <input type="text" id="oshPhone" inputmode="tel" maxlength="20" placeholder="電話" autocomplete="off">
+        <textarea id="oshItems" class="osh-wide osh-items" rows="4" maxlength="1500" style="display:none;" placeholder="蔦屋進貨單品項(一行一項:品名 數量,例如「G01 擴香 12」);按下「🖨 進貨單」會印在熱感應紙上"></textarea>
         <input type="text" id="oshAddr" class="osh-wide" maxlength="120" placeholder="地址(超商請填門市名稱或店號)" autocomplete="off">
         <input type="text" id="oshNote" class="osh-wide" maxlength="60" placeholder="備註(選填,例如寄什麼)" autocomplete="off" onkeydown="if(event.key==='Enter') addOther()">
         <button class="primary" id="oshAddBtn" onclick="addOther()">新增</button>
@@ -2195,7 +2203,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261010-95'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261010-98'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -5689,6 +5697,7 @@ const TSUTAYA_STORES = {
 function oshCategoryChange(){
   const isT = document.getElementById('oshCategory').value === '蔦屋', st = document.getElementById('oshStore');
   st.style.display = isT ? '' : 'none'; if(!isT) st.value = '';
+  const it = document.getElementById('oshItems'); if(it) it.style.display = isT ? '' : 'none';
 }
 function oshStoreFill(){
   const t = TSUTAYA_STORES[document.getElementById('oshStore').value]; if(!t) return;
@@ -5702,7 +5711,25 @@ function oshMatches(r, q, cat){
   if(cat && r.category !== cat) return false;
   q = String(q || '').trim().toLowerCase(); if(!q) return true;
   const digits = q.replace(/\D/g, '');
-  return [r.name, r.address, r.note, r.method, r.category].some(x => String(x || '').toLowerCase().includes(q)) || (digits !== '' && String(r.phone || '').replace(/\D/g, '').includes(digits));
+  return [r.name, r.address, r.note, r.method, r.category, r.items].some(x => String(x || '').toLowerCase().includes(q)) || (digits !== '' && String(r.phone || '').replace(/\D/g, '').includes(digits));
+}
+function oshCp(id, field, label){ return '<button type="button" class="osh-cp" title="複製' + label + '" onclick="oshCopy(this, \'' + id + '\', \'' + field + '\')">📋</button>'; }
+function oshCopy(btn, id, field){
+  const r = otherRecords.find(x => x.id === id); if(!r) return;
+  let t = String(r[field] || ''); if(field === 'phone') t = t.trim();
+  const done = () => { const o = btn.dataset.t0 || btn.textContent; btn.dataset.t0 = o; btn.textContent = '✓'; setTimeout(() => { btn.textContent = o; }, 1200); };
+  const fb = () => { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); }catch(e){} a.remove(); done(); };
+  try{ navigator.clipboard.writeText(t).then(done, fb); }catch(e){ fb(); }
+}
+// 蔦屋進貨單:把「品名 數量」每行轉成窄版清單,用熱感應機印(跟「還剩要出貨」同一套版面)
+function oshParseItems(text){
+  return String(text || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^(.*?)[\s×xX*]*(\d+)\s*$/); return m && m[1].trim() ? {name: m[1].trim(), qty: Number(m[2])} : {name: l, qty: 1}; });
+}
+function printTsutayaOrder(id){
+  const r = otherRecords.find(x => x.id === id); if(!r) return;
+  const rows = oshParseItems(r.items); if(!rows.length){ alert('這筆沒有填進貨單品項,請先按「編輯」填。'); return; }
+  const d = new Date(), total = rows.reduce((a, x) => a + x.qty, 0);
+  printCompactList(buildCompactPrintHtml(r.name || '蔦屋', '進貨單・' + (d.getMonth() + 1) + '/' + d.getDate() + '・共 ' + rows.length + ' 項 ' + total + ' 件' + (r.phone ? '・' + r.phone : ''), [{title: '', rows}]));
 }
 function oshRowHtml(r){
   const sent = r.status === 'sent', created = pickupMs(r, 'createdAt');
@@ -5713,9 +5740,10 @@ function oshRowHtml(r){
     : '<label class="pickup-check"><input type="checkbox" onchange="setOtherStatus(\'' + r.id + '\', \'sent\')"><span>已寄出</span></label>';
   return '<div class="pickup-item' + (sent ? ' picked' : '') + '">' + control +
     '<span class="osh-chip">' + escapeHtml(r.method || '') + '</span><span class="osh-chip">' + escapeHtml(r.category || '') + '</span>' +
-    '<span class="pickup-phone">' + escapeHtml(r.name || '') + '</span><span class="pickup-code">' + escapeHtml(/^09\d{8}$/.test(String(r.phone || '').replace(/\D/g, '')) ? fmtPhone(r.phone) : (r.phone || '')) + '</span>' +
-    '<span class="osh-addr">' + escapeHtml(r.address || '') + '</span>' + (r.note ? '<span class="pickup-note">' + escapeHtml(r.note) + '</span>' : '') +
+    '<span class="pickup-phone">' + escapeHtml(r.name || '') + '</span>' + oshCp(r.id, 'name', '收件人') + '<span class="pickup-code">' + escapeHtml(/^09\d{8}$/.test(String(r.phone || '').replace(/\D/g, '')) ? fmtPhone(r.phone) : (r.phone || '')) + '</span>' + oshCp(r.id, 'phone', '電話') +
+    '<span class="osh-addr">' + escapeHtml(r.address || '') + oshCp(r.id, 'address', '地址') + '</span>' + (r.note ? '<span class="pickup-note">' + escapeHtml(r.note) + '</span>' : '') +
     '<span class="pickup-meta">' + meta + '</span>' +
+    (r.category === '蔦屋' && r.items ? '<button class="ghost" onclick="printTsutayaOrder(\'' + r.id + '\')" title="用熱感應紙印進貨單">🖨 進貨單</button>' : '') +
     '<button class="ghost pickup-edit" onclick="openOtherEdit(\'' + r.id + '\')">編輯</button><button class="ghost pickup-del" onclick="setOtherStatus(\'' + r.id + '\', \'removed\')">刪除</button></div>';
 }
 function renderOthers(){
@@ -5734,7 +5762,7 @@ function renderOthers(){
 }
 function oshRead(p){
   const g = id => (document.getElementById(p + id).value || '').trim().replace(/\s+/g, ' ');
-  return {method: g(p === 'osh' ? 'Method' : '-method'), category: g(p === 'osh' ? 'Category' : '-category'), name: g(p === 'osh' ? 'Name' : '-name'), phone: g(p === 'osh' ? 'Phone' : '-phone').replace(/[^\d\-+ ]/g, ''), address: g(p === 'osh' ? 'Addr' : '-addr'), note: g(p === 'osh' ? 'Note' : '-note')};
+  return {method: g(p === 'osh' ? 'Method' : '-method'), category: g(p === 'osh' ? 'Category' : '-category'), name: g(p === 'osh' ? 'Name' : '-name'), phone: g(p === 'osh' ? 'Phone' : '-phone').replace(/[^\d\-+ ]/g, ''), address: g(p === 'osh' ? 'Addr' : '-addr'), note: g(p === 'osh' ? 'Note' : '-note'), items: ((document.getElementById(p === 'osh' ? 'oshItems' : 'oe-items') || {}).value || '').replace(/\r/g, '').split('\n').map(x => x.trim().replace(/[ \t]+/g, ' ')).filter(Boolean).join('\n')};
 }
 function oshValidate(v){
   if(!v.method) return '請選寄件方式'; if(!v.category) return '請選寄件分類'; if(!v.name) return '請輸入收件人'; if(!v.phone) return '請輸入電話'; if(!v.address) return '請輸入地址(超商請填門市)';
@@ -5749,8 +5777,8 @@ async function addOther(){
   try{
     await waitForFirebase();
     const {db, collection, addDoc, serverTimestamp} = window.__fb;
-    await addDoc(collection(db, OTHER_COLLECTION), {method: v.method, category: v.category, name: v.name, phone: v.phone, address: v.address, note: v.note, status: 'waiting', createdBy: currentUserEmail || '', createdAt: serverTimestamp()});
-    ['Name', 'Phone', 'Addr', 'Note'].forEach(k => { document.getElementById('osh' + k).value = ''; });
+    await addDoc(collection(db, OTHER_COLLECTION), {method: v.method, category: v.category, name: v.name, phone: v.phone, address: v.address, note: v.note, ...(v.category === '蔦屋' && v.items ? {items: v.items} : {}), status: 'waiting', createdBy: currentUserEmail || '', createdAt: serverTimestamp()});
+    ['Name', 'Phone', 'Addr', 'Note', 'Items'].forEach(k => { document.getElementById('osh' + k).value = ''; });
     msg.textContent = '✓ 已新增:' + v.name + '(' + v.method + ')'; document.getElementById('oshName').focus();
     setTimeout(() => { if(msg.textContent.startsWith('✓')) msg.textContent = ''; }, 5000);
   }catch(err){ msg.style.color = 'var(--warn)'; msg.textContent = '新增失敗:' + err.message; }
@@ -5769,6 +5797,7 @@ function openOtherEdit(id){
   const r = otherRecords.find(x => x.id === id); if(!r){ alert('找不到這筆資料,請重新整理後再試。'); return; }
   editingOtherId = id;
   [['method', 'method'], ['category', 'category'], ['name', 'name'], ['phone', 'phone'], ['addr', 'address'], ['note', 'note']].forEach(([k, f]) => { document.getElementById('oe-' + k).value = r[f] || ''; });
+  document.getElementById('oe-items').value = r.items || ''; document.getElementById('oe-items-wrap').style.display = r.category === '蔦屋' ? '' : 'none';
   document.getElementById('oshEditMsg').textContent = ''; document.getElementById('oshEditModal').style.display = 'flex';
 }
 function closeOtherEdit(){ document.getElementById('oshEditModal').style.display = 'none'; editingOtherId = null; }
@@ -5776,7 +5805,8 @@ async function saveOtherEdit(){
   const r = otherRecords.find(x => x.id === editingOtherId), msg = document.getElementById('oshEditMsg');
   if(!r){ msg.textContent = '找不到這筆資料,請關掉視窗重新整理。'; return; }
   const v = oshRead('oe'), bad = oshValidate(v); if(bad){ msg.textContent = bad; return; }
-  if(['method', 'category', 'name', 'phone', 'address', 'note'].every(k => v[k] === String(r[k] || ''))){ closeOtherEdit(); return; }
+  if(v.category !== '蔦屋') v.items = '';
+  if(['method', 'category', 'name', 'phone', 'address', 'note', 'items'].every(k => v[k] === String(r[k] || ''))){ closeOtherEdit(); return; }
   const btn = document.getElementById('oshEditSaveBtn'); if(btn.disabled) return; btn.disabled = true;
   await waitForFirebase();
   const {db, doc, updateDoc, serverTimestamp} = window.__fb;
@@ -9288,7 +9318,12 @@ function lfInitShots(){ Object.keys(LF_SHOTS).forEach(k => document.querySelecto
 function lfZoom(src){ let b = document.getElementById('lfLightbox'); if(!b){ b = document.createElement('div'); b.id = 'lfLightbox'; b.innerHTML = '<img alt="">'; b.onclick = () => { b.style.display = 'none'; }; document.body.appendChild(b); } b.querySelector('img').src = src; b.style.display = 'flex'; }
 function flowEl(oldId, newId){ return document.getElementById(isLineFlow() ? newId : oldId); }   // LINE 流程的說明和按鈕在步驟裡(新編號);其他通路還是原本的位置
 var lfPdf = {label: null, receipt: null, ready: false, urls: {}, nLabel: 0, nReceipt: 0, dateWarn: ''};
-function lfSdTxt(){ document.querySelectorAll('.lf-sd-txt').forEach(el => { el.textContent = postShipMinguo(); }); }
+function lfSdTxt(){
+  const iso = postShipIso(), t = new Date(), tm = ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1));
+  const word = iso === tm ? '・明天' : (iso === ymd(t) ? '・今天' : (new Date(iso + 'T00:00:00').getDay() === 1 ? '・下個上班日' : ''));
+  const txt = postShipMinguo() + '(' + wdLabel(iso).replace(/^\d+\/\d+\(/, '').replace(')', '') + word + ')';
+  document.querySelectorAll('.lf-sd-txt').forEach(el => { el.textContent = txt; });
+}
 function lfInitShipDate(){ document.querySelectorAll('.post-ship-date').forEach(el => { el.value = postShipIso(); }); lfSdTxt(); }
 setTimeout(lfInitShipDate, 0);
 function lfResetPdfs(){ ['label', 'receipt'].forEach(k => { if(lfPdf.urls[k]){ try{ URL.revokeObjectURL(lfPdf.urls[k]); }catch(e){} } }); lfPdf = {label: null, receipt: null, ready: false, urls: {}, nLabel: 0, nReceipt: 0, dateWarn: ''}; lfDropMsgs = []; lfRefreshStep3(); lfRenderStep4(); const n = document.getElementById('lfNoteS3'); if(n){ n.style.display = 'none'; n.innerHTML = ''; } }
@@ -9375,10 +9410,10 @@ function lfToggleStep(li){ if(lfHasBody(li)) li.classList.toggle('lf-closed'); }
 function lfAllSteps(key, closed){ const ol = document.querySelector(key === 'kerry' ? '#lfGuideKerry > ol' : '#lfGuidePost > ol'); if(!ol) return; [...ol.children].forEach(li => { if(lfHasBody(li)) li.classList.toggle('lf-closed', !!closed); }); }
 function lfInitSteps(){ try{ localStorage.removeItem(LF_CLOSED_KEY); }catch(e){} lfAllSteps('post', true); lfAllSteps('kerry', true); }
 // ===== 打開電腦裡的郵政軟體(網頁沒辦法直接開程式;要在這台電腦做一次性設定,讓「jeidipost://」這個網址能啟動軟體)=====
-const LF_PS_SETUP = "$ErrorActionPreference = 'Stop'\nAdd-Type -AssemblyName System.Windows.Forms\nfunction Show-Msg($text, $icon) { [System.Windows.Forms.MessageBox]::Show($text, 'JEIDI 開啟郵政軟體', 'OK', $icon) | Out-Null }\ntry {\n  $exe = $null\n  $wd = $null\n  # 1) 先看桌面上有沒有指到郵政軟體的捷徑\n  $sh = New-Object -ComObject WScript.Shell\n  $desks = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory')) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }\n  foreach ($d in $desks) {\n    foreach ($f in (Get-ChildItem -LiteralPath $d -Filter '*.lnk' -ErrorAction SilentlyContinue)) {\n      $lnk = $sh.CreateShortcut($f.FullName)\n      $t = [string]$lnk.TargetPath\n      if ($t -match '\\.exe$' -and (Test-Path -LiteralPath $t) -and ($t -match 'postal' -or $f.Name -match '郵政|託運|postal')) {\n        $exe = $t\n        $wd = [string]$lnk.WorkingDirectory\n        break\n      }\n    }\n    if ($exe) { break }\n  }\n  # 2) 找不到捷徑:在常見的資料夾裡找 postalTag*.exe\n  if (-not $exe) {\n    $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, 'C:\\', $env:USERPROFILE) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }\n    foreach ($r in $roots) {\n      $hit = Get-ChildItem -LiteralPath $r -Filter 'postalTag*.exe' -Recurse -Depth 3 -ErrorAction SilentlyContinue | Select-Object -First 1\n      if ($hit) { $exe = $hit.FullName; break }\n    }\n  }\n  # 3) 還是找不到:請使用者自己選\n  if (-not $exe) {\n    $dlg = New-Object System.Windows.Forms.OpenFileDialog\n    $dlg.Title = '請選擇「郵政託運單列印管理系統」的程式檔(例如 postalTag103.exe)'\n    $dlg.Filter = '程式 (*.exe)|*.exe'\n    if ($dlg.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { Show-Msg '沒有選擇程式,已取消。' 'Warning'; exit }\n    $exe = $dlg.FileName\n  }\n  if (-not $wd) { $wd = Split-Path -Parent $exe }\n  # 只寫在「目前使用者」的登錄檔(HKCU),不需要系統管理員\n  $key = 'HKCU:\\Software\\Classes\\jeidipost'\n  New-Item -Path $key -Force | Out-Null\n  Set-ItemProperty -Path $key -Name '(default)' -Value 'URL:JEIDI Open Post Software'\n  New-ItemProperty -Path $key -Name 'URL Protocol' -Value '' -Force | Out-Null\n  New-Item -Path ($key + '\\shell\\open\\command') -Force | Out-Null\n  # 小幫手:啟動程式後等視窗出來,再把它拉到最前面(不然視窗常常藏在瀏覽器後面,看起來像沒反應)\n  $dir = Join-Path $env:LOCALAPPDATA 'JEIDI'\n  New-Item -ItemType Directory -Path $dir -Force | Out-Null\n  $helper = Join-Path $dir 'open_post.ps1'\n  $code = @'\nparam([string]$Exe, [string]$Wd)\nAdd-Type @\"\nusing System;\nusing System.Runtime.InteropServices;\npublic class JeidiWin {\n  [DllImport(\"user32.dll\")] public static extern bool SetForegroundWindow(IntPtr h);\n  [DllImport(\"user32.dll\")] public static extern bool ShowWindow(IntPtr h, int n);\n  [DllImport(\"user32.dll\")] public static extern bool IsIconic(IntPtr h);\n}\n\"@\n$name = [IO.Path]::GetFileNameWithoutExtension($Exe)\n$p = $null\ntry { $p = Start-Process -FilePath $Exe -WorkingDirectory $Wd -PassThru } catch { exit 1 }\n$sh = New-Object -ComObject WScript.Shell\nfor ($i = 0; $i -lt 60; $i++) {\n  Start-Sleep -Milliseconds 500\n  $w = $null\n  try { $p.Refresh(); if ($p.MainWindowHandle -ne [IntPtr]::Zero) { $w = $p } } catch {}\n  if (-not $w) { $w = Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1 }\n  if ($w) {\n    if ([JeidiWin]::IsIconic($w.MainWindowHandle)) { [JeidiWin]::ShowWindow($w.MainWindowHandle, 9) | Out-Null }\n    $sh.SendKeys('%')\n    [JeidiWin]::SetForegroundWindow($w.MainWindowHandle) | Out-Null\n    $sh.AppActivate($w.Id) | Out-Null\n    break\n  }\n}\n'@\n  Set-Content -LiteralPath $helper -Value $code -Encoding UTF8\n  $cmd = 'powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \"' + $helper + '\" -Exe \"' + $exe + '\" -Wd \"' + $wd + '\"'\n  Set-ItemProperty -Path ($key + '\\shell\\open\\command') -Name '(default)' -Value $cmd\n  Show-Msg (\"設定完成。`n`n之後在出貨助手按「打開郵政軟體」,就會開啟:`n\" + $exe + \"`n`n第一次 Chrome 會問要不要開啟,請選「一律允許」。\") 'Information'\n} catch {\n  Show-Msg (\"設定失敗:\" + $_.Exception.Message) 'Error'\n}\n", LF_PS_REMOVE = "$ErrorActionPreference = 'Stop'\nAdd-Type -AssemblyName System.Windows.Forms\ntry {\n  Remove-Item -Path 'HKCU:\\Software\\Classes\\jeidipost' -Recurse -Force -ErrorAction SilentlyContinue\n  Remove-Item -LiteralPath (Join-Path $env:LOCALAPPDATA 'JEIDI') -Recurse -Force -ErrorAction SilentlyContinue\n  [System.Windows.Forms.MessageBox]::Show('已移除「打開郵政軟體」的設定。', 'JEIDI 開啟郵政軟體', 'OK', 'Information') | Out-Null\n} catch {\n  [System.Windows.Forms.MessageBox]::Show(('移除失敗:' + $_.Exception.Message), 'JEIDI 開啟郵政軟體', 'OK', 'Error') | Out-Null\n}\n";
+const LF_PS_SETUP = "$ErrorActionPreference = 'Stop'\nAdd-Type -AssemblyName System.Windows.Forms\nfunction Show-Msg($text, $icon) { [System.Windows.Forms.MessageBox]::Show($text, 'JEIDI 開啟郵政軟體', 'OK', $icon) | Out-Null }\ntry {\n  $exe = $null\n  $wd = $null\n  # 1) 先看桌面上有沒有指到郵政軟體的捷徑\n  $sh = New-Object -ComObject WScript.Shell\n  $desks = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory')) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }\n  foreach ($d in $desks) {\n    foreach ($f in (Get-ChildItem -LiteralPath $d -Filter '*.lnk' -ErrorAction SilentlyContinue)) {\n      $lnk = $sh.CreateShortcut($f.FullName)\n      $t = [string]$lnk.TargetPath\n      if ($t -match '\\.exe$' -and (Test-Path -LiteralPath $t) -and ($t -match 'postal' -or $f.Name -match '郵政|託運|postal')) {\n        $exe = $t\n        $wd = [string]$lnk.WorkingDirectory\n        break\n      }\n    }\n    if ($exe) { break }\n  }\n  # 2) 找不到捷徑:在常見的資料夾裡找 postalTag*.exe\n  if (-not $exe) {\n    $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, 'C:\\', $env:USERPROFILE) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }\n    foreach ($r in $roots) {\n      $hit = Get-ChildItem -LiteralPath $r -Filter 'postalTag*.exe' -Recurse -Depth 3 -ErrorAction SilentlyContinue | Select-Object -First 1\n      if ($hit) { $exe = $hit.FullName; break }\n    }\n  }\n  # 3) 還是找不到:請使用者自己選\n  if (-not $exe) {\n    $dlg = New-Object System.Windows.Forms.OpenFileDialog\n    $dlg.Title = '請選擇「郵政託運單列印管理系統」的程式檔(例如 postalTag103.exe)'\n    $dlg.Filter = '程式 (*.exe)|*.exe'\n    if ($dlg.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { Show-Msg '沒有選擇程式,已取消。' 'Warning'; exit }\n    $exe = $dlg.FileName\n  }\n  if (-not $wd) { $wd = Split-Path -Parent $exe }\n  # 只寫在「目前使用者」的登錄檔(HKCU),不需要系統管理員\n  $key = 'HKCU:\\Software\\Classes\\jeidipost'\n  New-Item -Path $key -Force | Out-Null\n  Set-ItemProperty -Path $key -Name '(default)' -Value 'URL:JEIDI Open Post Software'\n  New-ItemProperty -Path $key -Name 'URL Protocol' -Value '' -Force | Out-Null\n  New-Item -Path ($key + '\\shell\\open\\command') -Force | Out-Null\n  # 小幫手:啟動程式後等視窗出來,再把它拉到最前面(不然視窗常常藏在瀏覽器後面,看起來像沒反應)\n  $dir = Join-Path $env:LOCALAPPDATA 'JEIDI'\n  New-Item -ItemType Directory -Path $dir -Force | Out-Null\n  $helper = Join-Path $dir 'open_post.ps1'\n  $code = @'\nparam([string]$Exe, [string]$Wd)\nAdd-Type @\"\nusing System;\nusing System.Runtime.InteropServices;\npublic class JeidiWin {\n  [DllImport(\"user32.dll\")] public static extern bool SetForegroundWindow(IntPtr h);\n  [DllImport(\"user32.dll\")] public static extern bool ShowWindow(IntPtr h, int n);\n  [DllImport(\"user32.dll\")] public static extern bool IsIconic(IntPtr h);\n}\n\"@\n$name = [IO.Path]::GetFileNameWithoutExtension($Exe)\n$p = $null\ntry { $p = Start-Process -FilePath $Exe -WorkingDirectory $Wd -PassThru } catch { exit 1 }\n$sh = New-Object -ComObject WScript.Shell\nfor ($i = 0; $i -lt 60; $i++) {\n  Start-Sleep -Milliseconds 500\n  $w = $null\n  try { $p.Refresh(); if ($p.MainWindowHandle -ne [IntPtr]::Zero) { $w = $p } } catch {}\n  if (-not $w) { $w = Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1 }\n  if ($w) {\n    if ([JeidiWin]::IsIconic($w.MainWindowHandle)) { [JeidiWin]::ShowWindow($w.MainWindowHandle, 9) | Out-Null }\n    $sh.SendKeys('%')\n    [JeidiWin]::SetForegroundWindow($w.MainWindowHandle) | Out-Null\n    $sh.AppActivate($w.Id) | Out-Null\n    break\n  }\n}\n'@\n  Set-Content -LiteralPath $helper -Value $code -Encoding UTF8\n  $cmd = 'powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \"' + $helper + '\" -Exe \"' + $exe + '\" -Wd \"' + $wd + '\"'\n  Set-ItemProperty -Path ($key + '\\shell\\open\\command') -Name '(default)' -Value $cmd\n  # 讓 Chrome / Edge 對這個網站「自動允許」開啟 jeidipost(之後按按鈕不會再問,也不會被擋掉)。只寫目前使用者的設定,不需要系統管理員\n  $autoNote = ''\n  try {\n    $json = '{\"allowed_origins\":[\"__ORIGIN__\"],\"protocol\":\"jeidipost\"}'\n    foreach ($br in @('Google\\Chrome', 'Microsoft\\Edge')) {\n      $pk = 'HKCU:\\Software\\Policies\\' + $br + '\\AutoLaunchProtocolsFromOrigins'\n      New-Item -Path $pk -Force | Out-Null\n      $props = (Get-Item -LiteralPath $pk).Property\n      $has = $false; $mx = 0\n      foreach ($n in $props) {\n        $v = [string](Get-ItemProperty -LiteralPath $pk).$n\n        if ($v -like '*\"jeidipost\"*') { $has = $true }\n        $nn = 0; if ([int]::TryParse($n, [ref]$nn) -and $nn -gt $mx) { $mx = $nn }\n      }\n      if (-not $has) { New-ItemProperty -LiteralPath $pk -Name ([string]($mx + 1)) -Value $json -PropertyType String -Force | Out-Null }\n    }\n    $autoNote = \"`n`n已設定「自動允許」:請把 Chrome 完全關掉再重開,之後按按鈕就不會再問。(Chrome 可能會顯示「由貴機構管理」,是正常的)\"\n  } catch { $autoNote = '' }\n  Show-Msg (\"設定完成。`n`n之後在出貨助手按「打開郵政軟體」,就會開啟:`n\" + $exe + \"`n`n如果 Chrome 問要不要開啟,請選「一律允許」。\" + $autoNote) 'Information'\n} catch {\n  Show-Msg (\"設定失敗:\" + $_.Exception.Message) 'Error'\n}\n", LF_PS_REMOVE = "$ErrorActionPreference = 'Stop'\nAdd-Type -AssemblyName System.Windows.Forms\ntry {\n  Remove-Item -Path 'HKCU:\\Software\\Classes\\jeidipost' -Recurse -Force -ErrorAction SilentlyContinue\n  Remove-Item -LiteralPath (Join-Path $env:LOCALAPPDATA 'JEIDI') -Recurse -Force -ErrorAction SilentlyContinue\n  foreach ($br in @('Google\\Chrome', 'Microsoft\\Edge')) {\n    $pk = 'HKCU:\\Software\\Policies\\' + $br + '\\AutoLaunchProtocolsFromOrigins'\n    if (Test-Path -LiteralPath $pk) {\n      foreach ($n in (Get-Item -LiteralPath $pk).Property) { if ([string](Get-ItemProperty -LiteralPath $pk).$n -like '*\"jeidipost\"*') { Remove-ItemProperty -LiteralPath $pk -Name $n -ErrorAction SilentlyContinue } }\n    }\n  }\n  [System.Windows.Forms.MessageBox]::Show('已移除「打開郵政軟體」的設定。', 'JEIDI 開啟郵政軟體', 'OK', 'Information') | Out-Null\n} catch {\n  [System.Windows.Forms.MessageBox]::Show(('移除失敗:' + $_.Exception.Message), 'JEIDI 開啟郵政軟體', 'OK', 'Error') | Out-Null\n}\n";
 function lfNavigate(u){ const a = document.createElement('a'); a.href = u; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove(); }
-function lfLaunchOk(){ try{ return localStorage.getItem('jeidi_launch_ok_v2') === '1'; }catch(e){ return false; } }
-function lfLaunchOkSet(v){ try{ if(v) localStorage.setItem('jeidi_launch_ok_v2', '1'); else localStorage.removeItem('jeidi_launch_ok_v2'); }catch(e){} }
+function lfLaunchOk(){ try{ return localStorage.getItem('jeidi_launch_ok_v3') === '1'; }catch(e){ return false; } }
+function lfLaunchOkSet(v){ try{ if(v) localStorage.setItem('jeidi_launch_ok_v3', '1'); else localStorage.removeItem('jeidi_launch_ok_v3'); }catch(e){} }
 function lfCopyText(btn, t){ const done = () => { const o = btn.dataset.t0 || btn.textContent; btn.dataset.t0 = o; btn.textContent = '✓ 已複製'; setTimeout(() => { btn.textContent = o; }, 1800); }; const fb = () => { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); }catch(e){} a.remove(); done(); }; try{ navigator.clipboard.writeText(t).then(done, fb); }catch(e){ fb(); } }
 function lfOpenBoxHide(){ const b = document.getElementById('lfOpenBox'); if(b){ b.style.display = 'none'; b.innerHTML = ''; } }
 function lfOpenBoxDone(){ lfLaunchOkSet(true); lfOpenBoxHide(); }
@@ -9401,7 +9436,7 @@ function lfOpenPostSoftware(){
 }
 function lfBatWrap(ps){ return '@echo off\r\nchcp 65001 >nul\r\npowershell -NoProfile -ExecutionPolicy Bypass -Command "$s = [System.IO.File]::ReadAllText(\'%~f0\', [System.Text.Encoding]::UTF8); $i = $s.LastIndexOf(\'#PS-START#\'); Invoke-Expression $s.Substring($i + 10)"\r\nexit /b\r\n#PS-START#\r\n' + ps.replace(/\r?\n/g, '\r\n'); }
 function lfDownloadText(text, filename){ const u = URL.createObjectURL(new Blob([text], {type: 'application/octet-stream'})), a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
-function lfDownloadLaunchSetup(){ lfDownloadText(lfBatWrap(LF_PS_SETUP), 'jeidi_setup_open_post_software.bat'); }
+function lfDownloadLaunchSetup(){ lfDownloadText(lfBatWrap(LF_PS_SETUP.split('__ORIGIN__').join(/^https?:\/\//.test(location.origin) ? location.origin : 'https://fitz868.github.io')), 'jeidi_setup_open_post_software.bat'); }
 function lfDownloadLaunchRemove(){ lfDownloadText(lfBatWrap(LF_PS_REMOVE), 'jeidi_remove_open_post_software.bat'); }
 function lfInitLaunch(){ const p = document.getElementById('lfLaunchPre'); if(p) p.textContent = LF_PS_SETUP; }
 // ===== 出貨回報:一個框丟全部檔案,自己判斷是什麼、自己配對 =====
