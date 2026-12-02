@@ -148,6 +148,13 @@
 
   /* ===== 蝦皮取貨 ===== */
   .tab-badge{display:inline-block;margin-left:6px;min-width:18px;padding:0 6px;border-radius:10px;background:#E0524F;color:#fff;font-size:11.5px;font-weight:700;line-height:18px;text-align:center;}
+  .osh-form{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;align-items:center;}
+  .osh-form input,.osh-form select{font-family:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);width:100%;box-sizing:border-box;}
+  .osh-form .osh-wide{grid-column:span 2;}
+  .osh-form button.primary{padding:10px 22px;font-size:15px;}
+  .osh-chip{display:inline-block;padding:2px 9px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:700;margin-right:6px;white-space:nowrap;}
+  .osh-addr{flex:1 1 220px;min-width:0;margin:0 8px;word-break:break-all;}
+  @media (max-width:640px){ .osh-form{grid-template-columns:1fr 1fr;} .osh-form .osh-wide{grid-column:span 2;} }
   .pickup-form{display:grid;grid-template-columns:1fr 1fr 1.4fr auto;gap:10px;align-items:center;}
   .pickup-form input{font-family:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);width:100%;box-sizing:border-box;}
   .pickup-form button.primary{padding:10px 22px;font-size:15px;}
@@ -1169,7 +1176,7 @@
   }
   .auth-logo{width:176px;height:82px;}
   .header-logo{width:80px;height:37px;vertical-align:middle;margin-right:12px;}
-body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn{display:none !important;}
+body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #postDownloadItem, body.ch-shop #carrierFilterBar{display:none !important;}
 .ship-order{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;padding:8px 10px;border:1px solid var(--border,#ddd);border-radius:10px;background:var(--card,#fafafa);font-size:13px;}
 .ship-order .so-t{font-weight:700;margin-right:2px;}
 .ship-order .so-s{border:1px solid var(--border,#ccc);border-radius:999px;padding:3px 10px;background:transparent;color:inherit;cursor:pointer;font:inherit;}
@@ -1241,6 +1248,26 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn{display:none !impo
   </div>
 </div>
 
+<div class="modal-overlay no-print" id="oshEditModal" style="display:none;" onclick="if(event.target===this) closeOtherEdit()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>編輯其他寄件</h3>
+      <button class="modal-close-btn" onclick="closeOtherEdit()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="resend-form">
+        <label class="rf-label">寄件方式</label><select id="oe-method"><option value="">寄件方式</option><option>7-11</option><option>全家</option><option>黑貓</option><option>郵局</option></select>
+        <label class="rf-label">寄件分類</label><select id="oe-category"><option value="">寄件分類</option><option>蔦屋</option><option>其他通路</option><option>其他</option></select>
+        <label class="rf-label">收件人</label><input id="oe-name" maxlength="30" autocomplete="off">
+        <label class="rf-label">電話</label><input id="oe-phone" inputmode="tel" maxlength="20" autocomplete="off">
+        <label class="rf-label">地址(超商填門市)</label><input id="oe-addr" maxlength="120" autocomplete="off">
+        <label class="rf-label">備註</label><input id="oe-note" maxlength="60" autocomplete="off" onkeydown="if(event.key==='Enter') saveOtherEdit()">
+        <button class="primary" id="oshEditSaveBtn" onclick="saveOtherEdit()">儲存</button>
+        <div class="form-msg" id="oshEditMsg"></div>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay no-print" id="pickupEditModal" style="display:none;" onclick="if(event.target===this) closePickupEdit()">
   <div class="modal-box">
     <div class="modal-header">
@@ -1498,6 +1525,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn{display:none !impo
     <button class="tab-btn" id="tab-page3" onclick="switchPage(3)">出貨核對</button>
     <button class="tab-btn" id="tab-page4" onclick="switchPage(4)">訂單查詢</button>
     <button class="tab-btn" id="tab-page5" onclick="switchPage(5)">蝦皮取貨<span class="tab-badge" id="pickupTabBadge" style="display:none;">0</span></button>
+    <button class="tab-btn" id="tab-page6" onclick="switchPage(6)">其他寄件<span class="tab-badge" id="otherTabBadge" style="display:none;">0</span></button>
   </div>
 
   <div id="page1">
@@ -1987,6 +2015,39 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn{display:none !impo
     </div>
   </div><!-- /page5 -->
 
+  <div id="page6" style="display:none;">
+    <div class="panel no-print">
+      <h2>其他寄件</h2>
+      <div class="desc">不是官網、蝦皮、LINE 的寄件(例如蔦屋補貨、朋友或客人另外要寄的),在這裡登記「寄件方式、收件人、電話、地址(超商就填門市)、分類」;寄出後勾選「已寄出」。所有人看到的是同一份清單。</div>
+      <div class="osh-form">
+        <select id="oshMethod" onchange="oshMethodHint()"><option value="">寄件方式</option><option>7-11</option><option>全家</option><option>黑貓</option><option>郵局</option></select>
+        <select id="oshCategory" onchange="oshCategoryChange()"><option value="">寄件分類</option><option>蔦屋</option><option>其他通路</option><option>其他</option></select>
+        <select id="oshStore" class="osh-wide" style="display:none;" onchange="oshStoreFill()"><option value="">選蔦屋哪一間店(資訊會自動帶入)</option><option>高雄大立店</option><option>南港店</option><option>內湖店</option><option>松山店</option></select>
+        <input type="text" id="oshName" maxlength="30" placeholder="收件人" autocomplete="off">
+        <input type="text" id="oshPhone" inputmode="tel" maxlength="20" placeholder="電話" autocomplete="off">
+        <input type="text" id="oshAddr" class="osh-wide" maxlength="120" placeholder="地址(超商請填門市名稱或店號)" autocomplete="off">
+        <input type="text" id="oshNote" class="osh-wide" maxlength="60" placeholder="備註(選填,例如寄什麼)" autocomplete="off" onkeydown="if(event.key==='Enter') addOther()">
+        <button class="primary" id="oshAddBtn" onclick="addOther()">新增</button>
+      </div>
+      <div class="form-msg" id="oshFormMsg"></div>
+    </div>
+
+    <div class="panel no-print">
+      <div class="panel-head-row">
+        <h2>待寄出 <span class="pickup-count" id="oshWaitingCount"></span></h2>
+        <select id="oshFilter" class="pickup-search" style="max-width:130px;" onchange="renderOthers()"><option value="">全部分類</option><option>蔦屋</option><option>其他通路</option><option>其他</option></select>
+        <input type="text" id="oshSearch" class="pickup-search" placeholder="搜尋收件人、電話、地址、備註" oninput="renderOthers()">
+      </div>
+      <div id="oshWaitingList" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="panel no-print">
+      <h2>已寄出</h2>
+      <div class="desc">最近寄出的(最新 30 筆)。勾錯了可以按「取消」還原成待寄出。</div>
+      <div id="oshSentList"></div>
+    </div>
+  </div><!-- /page6 -->
+
   </div><!-- /helperMode -->
 
   <div id="bossMode" style="display:none;">
@@ -2123,7 +2184,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn{display:none !impo
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261010-88'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261010-91'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -2281,7 +2342,7 @@ async function handleAuthStateChange(user){
         startLiveSessionListener();
         refreshTopProgress();   // 頁面上方「今日出貨進度」那一列:登入就載入一次
         startBoardListener();
-        startPickupListener();
+        startPickupListener(); startOtherListener();
         startSpecialListener();
         startResendListener();
         refreshPendingMapsAndRepaint();
@@ -4378,7 +4439,7 @@ function renderPage3Report(){
 }
 
 function switchPage(n){
-  for(let i = 1; i <= 5; i++){
+  for(let i = 1; i <= 6; i++){
     document.getElementById('page' + i).style.display = n === i ? 'block' : 'none';
     document.getElementById('tab-page' + i).classList.toggle('active', n === i);
   }
@@ -4386,6 +4447,7 @@ function switchPage(n){
   if(n===3){ updatePage3PickProgress(); loadCategoryTotals(); loadPage3Report(); }
   if(n===4){ loadCompletedResends(); }
   if(n===5){ renderPickups(); }
+  if(n===6){ renderOthers(); }
 }
 
 // 查詢今天 pick_records 裡,每個通路累加的總數/完成數(所有場次加總,不是只看最後一次)
@@ -5576,6 +5638,128 @@ async function savePickupEdit(){
   }catch(err){
     msg.textContent = '儲存失敗:' + err.message;
   }
+  btn.disabled = false;
+}
+
+
+// ===== 其他寄件(不是官網/蝦皮/LINE 的寄件:登記寄件方式、收件人、電話、地址、分類,寄出後勾選)=====
+// 資料存在資料庫的 other_shipments,所有人看到同一份(即時更新)。status:waiting(待寄出)/sent(已寄出)/removed(刪除:只是不再顯示)
+const OTHER_COLLECTION = 'other_shipments';
+let otherRecords = [], otherUnsub = null, otherLoadError = '', otherSubmitting = false, editingOtherId = null;
+async function startOtherListener(){
+  await waitForFirebase();
+  if(otherUnsub) return;
+  const {db, collection, query, orderBy, limit, onSnapshot} = window.__fb;
+  const q = query(collection(db, OTHER_COLLECTION), orderBy('createdAt', 'desc'), limit(500));
+  otherUnsub = onSnapshot(q, (snap) => {
+    otherLoadError = '';
+    otherRecords = snap.docs.map(d => ({id: d.id, ...d.data({serverTimestamps: 'estimate'})}));
+    renderOthers();
+  }, (err) => { otherUnsub = null; otherLoadError = (err && err.message) ? err.message : '未知原因'; renderOthers(); });
+}
+// 蔦屋(TSUTAYA BOOKSTORE)四間店的收件資訊是固定的:選了店就自動帶入收件人、電話、地址、備註(email)
+const TSUTAYA_STORES = {
+  '高雄大立店': {name: '蔦屋 高雄大立店 陳逸婷小姐', phone: '07-215-9016', addr: '高雄市前金區五福三路57號2F(大立百貨 A棟2樓 TSUTAYA BOOKSTORE 辦公室)', note: 'tb004@ruentex.com.tw'},
+  '南港店': {name: '蔦屋 南港店 許方怡小姐', phone: '02-2786-2869', addr: '台北市南港區忠孝東路七段369號A棟2樓(TSUTAYA BOOKSTORE)', note: 'tb003@ruentex.com.tw'},
+  '內湖店': {name: '蔦屋 內湖店 陳俐如小姐', phone: '02-7747-2968', addr: '台北市內湖區成功路四段188號1樓(TSUTAYA BOOKSTORE)', note: 'tb002@ruentex.com.tw'},
+  '松山店': {name: '蔦屋 松山店 程睿迪先生', phone: '02-2528-0616', addr: '台北市信義區松山路11號3樓(TSUTAYA BOOKSTORE)', note: 'tb001@ruentex.com.tw'}
+};
+function oshCategoryChange(){
+  const isT = document.getElementById('oshCategory').value === '蔦屋', st = document.getElementById('oshStore');
+  st.style.display = isT ? '' : 'none'; if(!isT) st.value = '';
+}
+function oshStoreFill(){
+  const t = TSUTAYA_STORES[document.getElementById('oshStore').value]; if(!t) return;
+  document.getElementById('oshName').value = t.name; document.getElementById('oshPhone').value = t.phone; document.getElementById('oshAddr').value = t.addr; document.getElementById('oshNote').value = t.note;
+}
+function oshMethodHint(){
+  const m = document.getElementById('oshMethod').value, el = document.getElementById('oshAddr');
+  el.placeholder = (m === '7-11' || m === '全家') ? '門市名稱或店號(例如 7-11 大同門市 / 店號 123456)' : '地址';
+}
+function oshMatches(r, q, cat){
+  if(cat && r.category !== cat) return false;
+  q = String(q || '').trim().toLowerCase(); if(!q) return true;
+  const digits = q.replace(/\D/g, '');
+  return [r.name, r.address, r.note, r.method, r.category].some(x => String(x || '').toLowerCase().includes(q)) || (digits !== '' && String(r.phone || '').replace(/\D/g, '').includes(digits));
+}
+function oshRowHtml(r){
+  const sent = r.status === 'sent', created = pickupMs(r, 'createdAt');
+  let meta = created ? '登記 ' + fmtPickupTime(created) + (r.createdBy ? '・' + escapeHtml(String(r.createdBy).split('@')[0]) : '') : '';
+  if(sent){ const pm = pickupMs(r, 'sentAt'); meta = (pm ? '寄出 ' + fmtPickupTime(pm) : '已寄出') + (r.sentBy ? '・' + escapeHtml(String(r.sentBy).split('@')[0]) : ''); }
+  else if(created){ const d = Math.floor((Date.now() - created) / 86400000); meta += '・' + (d <= 0 ? '今天登記' : '已放 ' + d + ' 天'); }
+  const control = sent ? '<button class="ghost pickup-undo" onclick="setOtherStatus(\'' + r.id + '\', \'waiting\')">取消</button>'
+    : '<label class="pickup-check"><input type="checkbox" onchange="setOtherStatus(\'' + r.id + '\', \'sent\')"><span>已寄出</span></label>';
+  return '<div class="pickup-item' + (sent ? ' picked' : '') + '">' + control +
+    '<span class="osh-chip">' + escapeHtml(r.method || '') + '</span><span class="osh-chip">' + escapeHtml(r.category || '') + '</span>' +
+    '<span class="pickup-phone">' + escapeHtml(r.name || '') + '</span><span class="pickup-code">' + escapeHtml(/^09\d{8}$/.test(String(r.phone || '').replace(/\D/g, '')) ? fmtPhone(r.phone) : (r.phone || '')) + '</span>' +
+    '<span class="osh-addr">' + escapeHtml(r.address || '') + '</span>' + (r.note ? '<span class="pickup-note">' + escapeHtml(r.note) + '</span>' : '') +
+    '<span class="pickup-meta">' + meta + '</span>' +
+    '<button class="ghost pickup-edit" onclick="openOtherEdit(\'' + r.id + '\')">編輯</button><button class="ghost pickup-del" onclick="setOtherStatus(\'' + r.id + '\', \'removed\')">刪除</button></div>';
+}
+function renderOthers(){
+  const waitingAll = otherRecords.filter(r => r.status === 'waiting');
+  const badge = document.getElementById('otherTabBadge');
+  if(badge){ badge.textContent = waitingAll.length; badge.style.display = waitingAll.length > 0 ? 'inline-block' : 'none'; }
+  const wBox = document.getElementById('oshWaitingList'), sBox = document.getElementById('oshSentList'); if(!wBox || !sBox) return;
+  const q = (document.getElementById('oshSearch') || {}).value || '', cat = (document.getElementById('oshFilter') || {}).value || '';
+  const waiting = waitingAll.filter(r => oshMatches(r, q, cat)).sort((a, b) => (pickupMs(a, 'createdAt') || Date.now()) - (pickupMs(b, 'createdAt') || Date.now()));
+  const ce = document.getElementById('oshWaitingCount'); if(ce) ce.textContent = waitingAll.length ? '(' + ((q || cat) ? waiting.length + ' / ' : '') + waitingAll.length + ' 筆)' : '';
+  wBox.innerHTML = (otherLoadError && waitingAll.length === 0)
+    ? '<div class="resend-empty" style="color:var(--warn);">讀取失敗:' + escapeHtml(otherLoadError) + '。請確認 Firebase 的 Firestore 規則已經更新(other_shipments)。</div>'
+    : waiting.length ? waiting.map(oshRowHtml).join('') : '<div class="resend-empty">' + ((q || cat) ? '找不到符合的待寄出資料' : '目前沒有待寄出的包裹') + '</div>';
+  const sent = otherRecords.filter(r => r.status === 'sent' && oshMatches(r, q, cat)).sort((a, b) => (pickupMs(b, 'sentAt') || 0) - (pickupMs(a, 'sentAt') || 0)).slice(0, 30);
+  sBox.innerHTML = sent.length ? sent.map(oshRowHtml).join('') : '<div class="resend-empty">還沒有已寄出的紀錄</div>';
+}
+function oshRead(p){
+  const g = id => (document.getElementById(p + id).value || '').trim().replace(/\s+/g, ' ');
+  return {method: g(p === 'osh' ? 'Method' : '-method'), category: g(p === 'osh' ? 'Category' : '-category'), name: g(p === 'osh' ? 'Name' : '-name'), phone: g(p === 'osh' ? 'Phone' : '-phone').replace(/[^\d\-+ ]/g, ''), address: g(p === 'osh' ? 'Addr' : '-addr'), note: g(p === 'osh' ? 'Note' : '-note')};
+}
+function oshValidate(v){
+  if(!v.method) return '請選寄件方式'; if(!v.category) return '請選寄件分類'; if(!v.name) return '請輸入收件人'; if(!v.phone) return '請輸入電話'; if(!v.address) return '請輸入地址(超商請填門市)';
+  return '';
+}
+async function addOther(){
+  if(otherSubmitting) return;
+  const msg = document.getElementById('oshFormMsg'), btn = document.getElementById('oshAddBtn'), v = oshRead('osh'), bad = oshValidate(v);
+  msg.style.color = ''; if(bad){ msg.textContent = bad; return; }
+  if(/^09\d*$/.test(v.phone.replace(/\D/g, '')) && v.phone.replace(/\D/g, '').length !== 10 && !confirm('手機號碼「' + v.phone + '」不是 10 碼,還是要新增嗎?')) return;
+  otherSubmitting = true; btn.disabled = true;
+  try{
+    await waitForFirebase();
+    const {db, collection, addDoc, serverTimestamp} = window.__fb;
+    await addDoc(collection(db, OTHER_COLLECTION), {method: v.method, category: v.category, name: v.name, phone: v.phone, address: v.address, note: v.note, status: 'waiting', createdBy: currentUserEmail || '', createdAt: serverTimestamp()});
+    ['Name', 'Phone', 'Addr', 'Note'].forEach(k => { document.getElementById('osh' + k).value = ''; });
+    msg.textContent = '✓ 已新增:' + v.name + '(' + v.method + ')'; document.getElementById('oshName').focus();
+    setTimeout(() => { if(msg.textContent.startsWith('✓')) msg.textContent = ''; }, 5000);
+  }catch(err){ msg.style.color = 'var(--warn)'; msg.textContent = '新增失敗:' + err.message; }
+  otherSubmitting = false; btn.disabled = false;
+}
+async function setOtherStatus(id, status){
+  const rec = otherRecords.find(r => r.id === id);
+  if(status === 'removed' && !confirm('確定要刪除「' + (rec ? rec.name : '') + '」這筆嗎?(登記錯了才需要刪除)')){ renderOthers(); return; }
+  await waitForFirebase();
+  const {db, doc, updateDoc, serverTimestamp} = window.__fb, email = currentUserEmail || '';
+  const data = status === 'sent' ? {status: 'sent', sentBy: email, sentAt: serverTimestamp()} : status === 'waiting' ? {status: 'waiting', sentBy: '', sentAt: null} : {status: 'removed'};
+  try{ await updateDoc(doc(db, OTHER_COLLECTION, id), data); }
+  catch(err){ alert('更新失敗:' + err.message + '\n請重新整理後再試一次。'); renderOthers(); }
+}
+function openOtherEdit(id){
+  const r = otherRecords.find(x => x.id === id); if(!r){ alert('找不到這筆資料,請重新整理後再試。'); return; }
+  editingOtherId = id;
+  [['method', 'method'], ['category', 'category'], ['name', 'name'], ['phone', 'phone'], ['addr', 'address'], ['note', 'note']].forEach(([k, f]) => { document.getElementById('oe-' + k).value = r[f] || ''; });
+  document.getElementById('oshEditMsg').textContent = ''; document.getElementById('oshEditModal').style.display = 'flex';
+}
+function closeOtherEdit(){ document.getElementById('oshEditModal').style.display = 'none'; editingOtherId = null; }
+async function saveOtherEdit(){
+  const r = otherRecords.find(x => x.id === editingOtherId), msg = document.getElementById('oshEditMsg');
+  if(!r){ msg.textContent = '找不到這筆資料,請關掉視窗重新整理。'; return; }
+  const v = oshRead('oe'), bad = oshValidate(v); if(bad){ msg.textContent = bad; return; }
+  if(['method', 'category', 'name', 'phone', 'address', 'note'].every(k => v[k] === String(r[k] || ''))){ closeOtherEdit(); return; }
+  const btn = document.getElementById('oshEditSaveBtn'); if(btn.disabled) return; btn.disabled = true;
+  await waitForFirebase();
+  const {db, doc, updateDoc, serverTimestamp} = window.__fb;
+  try{ await updateDoc(doc(db, OTHER_COLLECTION, r.id), {...v, editedBy: currentUserEmail || '', editedAt: serverTimestamp()}); closeOtherEdit(); }
+  catch(err){ msg.textContent = '儲存失敗:' + err.message; }
   btn.disabled = false;
 }
 
