@@ -1628,7 +1628,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
             <div class="lf-openbox" id="lfOpenBox" style="display:none;"></div>
             <div class="lf-actrow"><span class="lf-hint" style="margin:0 6px 0 0;">軟體登入(一般模式):帳號 <b>1</b>,密碼 <b>Post01</b></span><button class="lf-act ghost" id="lfCopyPw" onclick="lfCopyPw()">📋 複製密碼</button></div></div><div class="lf-body"><span class="lf-line">a. 在軟體上排按<b>「B.外部交寄資料匯入」</b>(紅框)。</span>
             <img class="lf-shot" data-shot="menuB" alt="主畫面:上排的 B.外部交寄資料匯入">
-            <span class="lf-line">b. 照下圖:<b>❶ 郵件種類選「普掛函件」</b>;<b>❷ 交寄日期要是今天</b>(它會停在上次的日期,不改的話執據和郵費單的日期都會錯);❸ 按「瀏覽」選剛下載的檔案;❹ 按「3.開啟檔案」;❺ 按「4.開始轉換」。</span>
+            <span class="lf-line">b. 照下圖:<b>❶ 郵件種類選「普掛函件」</b>;<b>❷ 交寄日期改成 <span class="lf-sd-txt" style="color:var(--accent,#2a6f4f);"></span></b>(下面第 3 步選的交寄日期;日期是在軟體這一頁設定的,匯入檔裡帶不了,不改的話執據會印軟體的日期,跟郵費單對不上。已經匯入了才發現,可以到「本日交寄資料」用「更改交寄日期」補救);❸ 按「瀏覽」選剛下載的檔案;❹ 按「3.開啟檔案」;❺ 按「4.開始轉換」。</span>
             <img class="lf-shot" data-shot="importWin" alt="外部交寄資料匯入視窗">
             <span class="lf-line">c. 跳出「產生 3+3 郵遞區號」視窗:❶ 按「批次產生郵遞區號」(有紅色格子就是還沒產生),❷ 再按「儲存離開」。</span>
             <img class="lf-shot" data-shot="zip33" alt="產生 3+3 郵遞區號視窗">
@@ -2195,7 +2195,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261010-94'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261010-95'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -9288,7 +9288,8 @@ function lfInitShots(){ Object.keys(LF_SHOTS).forEach(k => document.querySelecto
 function lfZoom(src){ let b = document.getElementById('lfLightbox'); if(!b){ b = document.createElement('div'); b.id = 'lfLightbox'; b.innerHTML = '<img alt="">'; b.onclick = () => { b.style.display = 'none'; }; document.body.appendChild(b); } b.querySelector('img').src = src; b.style.display = 'flex'; }
 function flowEl(oldId, newId){ return document.getElementById(isLineFlow() ? newId : oldId); }   // LINE 流程的說明和按鈕在步驟裡(新編號);其他通路還是原本的位置
 var lfPdf = {label: null, receipt: null, ready: false, urls: {}, nLabel: 0, nReceipt: 0, dateWarn: ''};
-function lfInitShipDate(){ document.querySelectorAll('.post-ship-date').forEach(el => { el.value = postShipIso(); }); }
+function lfSdTxt(){ document.querySelectorAll('.lf-sd-txt').forEach(el => { el.textContent = postShipMinguo(); }); }
+function lfInitShipDate(){ document.querySelectorAll('.post-ship-date').forEach(el => { el.value = postShipIso(); }); lfSdTxt(); }
 setTimeout(lfInitShipDate, 0);
 function lfResetPdfs(){ ['label', 'receipt'].forEach(k => { if(lfPdf.urls[k]){ try{ URL.revokeObjectURL(lfPdf.urls[k]); }catch(e){} } }); lfPdf = {label: null, receipt: null, ready: false, urls: {}, nLabel: 0, nReceipt: 0, dateWarn: ''}; lfDropMsgs = []; lfRefreshStep3(); lfRenderStep4(); const n = document.getElementById('lfNoteS3'); if(n){ n.style.display = 'none'; n.innerHTML = ''; } }
 var lfDropMsgs = [];
@@ -9715,7 +9716,7 @@ function postShipMinguo(){ return postIsoToMinguo(postShipIso()); }
 function postShipSet(iso){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return;
   try{ localStorage.setItem(POST_DATE_KEY, JSON.stringify({for: ymd(new Date()), v: iso})); }catch(e){}
-  document.querySelectorAll('.post-ship-date').forEach(el => { if(el.value !== iso) el.value = iso; });
+  document.querySelectorAll('.post-ship-date').forEach(el => { if(el.value !== iso) el.value = iso; }); lfSdTxt();
   if(typeof lfPdf !== 'undefined' && lfPdf.receiptDate !== undefined){ lfPdf.dateWarn = lfDateWarn(); try{ lfRenderStep4(); }catch(e){} }
 }
 function lfDateWarn(){ const want = postShipMinguo(); return (lfPdf.receiptDate && lfPdf.receiptDate !== want) ? '執據上的交寄日期是 ' + lfPdf.receiptDate + ',你選的交寄日期是 ' + want : ''; }
