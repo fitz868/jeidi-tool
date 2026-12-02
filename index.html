@@ -1670,7 +1670,7 @@
           <div class="name">③ 特約郵件郵費單.pdf</div>
           <div class="hint" id="feeHint">有放執據就照執據填(件數、郵資跟軟體一樣);沒放就依運費表估算。印 4 份給郵局</div>
         </div>
-        <button class="ghost" id="feeDownloadBtn" onclick="downloadPostFeeSheet()">下載</button>
+        <button class="ghost" onclick="downloadPostFeeSheet('open')">🖨 開啟列印</button><button class="ghost" id="feeDownloadBtn" onclick="downloadPostFeeSheet()">下載</button>
       </div>
       <div class="gift-note no-print" id="postExportNote" style="display:none;"></div>
       <details class="wt-details no-print" id="postHelp"><summary>第一次用:「郵政託運單列印管理系統」怎麼匯入</summary><div style="font-size:13px;line-height:1.9;color:var(--ink-soft);padding:8px 2px;">
@@ -2114,7 +2114,7 @@
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261010-85'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261010-87'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -9135,7 +9135,7 @@ function lfRenderStep4(){
     '<div class="lf-print"><div class="lf-pi"><b>📄 地址標籤</b>(' + lfPdf.nLabel + ' 張)<small>印在<b>標籤紙</b></small></div><button class="lf-act" onclick="lfOpenPdf(\'label\')">🖨 開啟列印</button><button class="lf-act ghost" onclick="lfDownloadPdf(\'label\')">⬇ 下載</button></div>' +
     '<div class="lf-print" style="flex-wrap:wrap;"><div class="lf-pi"><b>↔ 標籤位置微調</b><small>印出來歪了才用:右、下填正數,左、上填負數(單位 mm,例如 1 = 往右 1 毫米)</small></div><span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;">左右 <input type="number" step="0.5" id="lfShX" value="' + lfShiftGet().x + '" style="width:64px;"> 上下 <input type="number" step="0.5" id="lfShY" value="' + lfShiftGet().y + '" style="width:64px;"><button class="lf-act" onclick="lfShiftGo(\'open\')">🖨 開啟列印</button><button class="lf-act ghost" onclick="lfShiftGo(\'dl\')">⬇ 下載</button></span></div>' +
     '<div class="lf-print"><div class="lf-pi"><b>📄 大宗執據</b>(' + lfPdf.nReceipt + ' 筆)<small>A4 印 <b>2 份</b></small></div><button class="lf-act" onclick="lfOpenPdf(\'receipt\')">🖨 開啟列印</button><button class="lf-act ghost" onclick="lfDownloadPdf(\'receipt\')">⬇ 下載</button></div>' +
-    '<div class="lf-print"><div class="lf-pi"><b>📄 特約郵件郵費單</b><small>A4 印 <b>4 份</b>(下載 PDF 直接列印),件數和郵資照執據填</small></div><button class="lf-act" id="lfDlFee" onclick="downloadPostFeeSheet()">⬇ 下載</button></div>';
+    '<div class="lf-print"><div class="lf-pi"><b>📄 特約郵件郵費單</b><small>A4 印 <b>4 份</b>(下載 PDF 直接列印),件數和郵資照執據填</small></div><span style="display:inline-flex;gap:6px;align-items:center;">交寄日期 <input type="date" id="lfFeeDate" value="' + feeDateDefaultIso() + '" style="width:140px;"></span><button class="lf-act" id="lfDlFeeOpen" onclick="downloadPostFeeSheet(\'open\')">🖨 開啟列印</button><button class="lf-act ghost" id="lfDlFee" onclick="downloadPostFeeSheet()">⬇ 下載</button></div>';
 }
 function lfOpenPdf(kind){ const u = lfPdf.urls[kind]; if(!u) return; window.open(u, '_blank'); const n = document.getElementById('lfNoteS4'); if(n){ n.innerHTML = '已在新分頁開啟。請在那個分頁按 <b>Ctrl + P</b> 列印(' + (kind === 'label' ? '放標籤紙' : 'A4 印 2 份') + ')。'; n.style.display = 'block'; n.style.borderColor = ''; } }
 function lfDownloadPdf(kind){ const u = lfPdf.urls[kind], f = lfPdf[kind]; if(!u || !f) return; const a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
@@ -9370,6 +9370,15 @@ function postReceiptMeta(text){
   if((m = t.match(/交寄大宗\s*(\S+?)\s*執據/))) meta.type = m[1];
   return meta;
 }
+// 備援:這台電腦沒有「匯出郵局檔時記下的訂單」(例如檔案是在別台電腦匯的、或清過瀏覽器資料)時,拿目前這批的郵局訂單(姓名、地址、重量)來配執據
+function postSentPlusBatch(){
+  const clean = t => String(t == null ? '' : t).replace(/[\r\n]+/g, ' ').trim(), sent = postSentLoad().slice(), have = new Set(sent.filter(x => x.ch === 'line').map(x => x.oid)), byOrder = {};
+  try{
+    parsedItems.forEach(it => { if(it.orderId && isHomeDeliveryItem(it)) (byOrder[it.orderId] = byOrder[it.orderId] || []).push(it); });
+    Object.keys(byOrder).forEach(id => { const its = byOrder[id]; if(have.has(id) || orderCarrier(its) !== 'post') return; const f = its[0], w = orderWeightInfo(its); if(w.missing && w.missing.length) return; sent.push({t: Date.now(), ch: 'line', oid: id, name: clean(f.name), phone: clean(f.phone), addr: clean(f.address), g: Math.ceil(w.grams)}); });
+  }catch(e){}
+  return sent;
+}
 function allPostOrderIds(){
   const byOrder = {}; parsedItems.forEach(it => { if(it.orderId && isHomeDeliveryItem(it)) (byOrder[it.orderId] = byOrder[it.orderId] || []).push(it); });
   return Object.keys(byOrder).filter(id => orderCarrier(byOrder[id]) === 'post');
@@ -9388,7 +9397,7 @@ async function handlePostReceiptFile(file, noteId){
   let pdf; try{ pdf = await readPostReceiptPdf(file); }catch(err){ show('<div style="color:var(--warn);"><b>讀取執據 PDF 失敗:</b>' + escapeHtml(err.message) + '</div>', true); return {ok: false}; }
   if(!pdf.rows.length){ show('<div style="color:var(--warn);"><b>PDF 裡沒有找到掛號號碼。</b>請放「交寄大宗 普掛函件 執據」(上面有一排排像 239647 102047 18 61300 2 的掛號號碼),不是地址標籤或別的 PDF。</div>', true); return {ok: false}; }
   const rows = pdf.rows, meta = pdf.meta || {}, sumFee = rows.reduce((a, r) => a + (r.fee || 0), 0), hasFee = rows.every(r => r.fee > 0);
-  const ids = allPostOrderIds(), mm = matchPostReceipt(rows, postSentLoad(), 'line', ids), mOid = {};
+  const ids = allPostOrderIds(), mm = matchPostReceipt(rows, postSentPlusBatch(), 'line', ids), mOid = {};
   mm.matches.forEach(x => { mOid[x.p.tracking] = x.oid; });
   const matchedIds = new Set(mm.matches.map(x => x.oid)), hold = exportHeldOrderIds(), missing = ids.filter(id => !matchedIds.has(id) && !hold.has(id));
   postReceiptSave({sig: rows[0].tracking + ':' + rows.length, t: Date.now(), meta, rows: rows.map(r => ({tracking: r.tracking, oid16: r.oid16 || '', oid: mOid[r.tracking] || '', name: r.name || '', g: r.g || 0, fee: r.fee || 0, region: r.region || '', phone: r.phone || ''}))});
@@ -9466,7 +9475,18 @@ async function lfShiftGo(mode){
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }catch(e){ say('<b>微調失敗:</b>' + escapeHtml(e.message), true); }
 }
-async function downloadPostFeeSheet(){
+// 郵費單的「交寄日期」可以自己選:預設是執據上的日期(沒有執據就是今天);選了就以選的為準
+function feeDateDefaultIso(){
+  let t = ''; try{ const st = postReceiptLoad(), last = st[st.length - 1]; t = (last && last.meta && last.meta.dateText) || ''; }catch(e){}
+  const m = t.match(/(\d{2,3})年(\d{1,2})月(\d{1,2})日/); if(m) return (Number(m[1]) + 1911) + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0');
+  const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function feeDateFromInput(){
+  const el = document.getElementById('lfFeeDate'), m = el && String(el.value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? (Number(m[1]) - 1911) + '年' + m[2] + '月' + m[3] + '日' : '';
+}
+async function downloadPostFeeSheet(mode){
+  const win = mode === 'open' ? window.open('', '_blank') : null;   // 先開空白分頁(瀏覽器才不會擋),PDF 好了再放進去
   const note = flowEl('postExportNote', 'lfNoteS4');
   const showNote = (h, bad) => { if(!note) return; note.innerHTML = h; note.style.display = 'block'; note.style.borderColor = bad ? 'var(--warn)' : ''; };
   // 資料來源:剛放進來的「大宗執據」(件數、郵資、日期跟軟體一樣)優先;沒放才依運費表估算
@@ -9481,23 +9501,27 @@ async function downloadPostFeeSheet(){
     parsedItems.forEach(it => { if(!it.orderId || !isHomeDeliveryItem(it)) return; if(!byOrder[it.orderId]){ byOrder[it.orderId] = []; order.push(it.orderId); } byOrder[it.orderId].push(it); });
     const allPost = order.map(id => byOrder[id]).filter(its => orderCarrier(its) === 'post');
     const hold = exportHeldOrderIds(), groups = allPost.filter(its => !hold.has(its[0].orderId)); heldN = allPost.length - groups.length;
-    if(groups.length === 0){ const m = allPost.length ? '這批郵局的單都標成「缺貨」或「明天出」,所以沒有東西可以填。' : '這批沒有要走郵局的訂單。'; showNote(m); alert(m); return; }
+    if(groups.length === 0){ const m = allPost.length ? '這批郵局的單都標成「缺貨」或「明天出」,所以沒有東西可以填。' : '這批沒有要走郵局的訂單。'; if(win) try{ win.close(); }catch(e){} showNote(m); alert(m); return; }
     const bad = [];
     groups.forEach(its => {
       const w = orderWeightInfo(its), g = Math.ceil(w.grams), fee = w.missing.length ? null : postFeeNormal(g);
       if(fee == null){ bad.push(its[0].orderId); return; }
       const k = fee + '|' + feeTierLabel(g); (tiers[k] = tiers[k] || {fee, label: feeTierLabel(g), n: 0}).n++;
     });
-    if(bad.length){ showNote('<div style="color:var(--warn);"><b>⚠ 還不能填郵費單:</b>有 ' + bad.length + ' 張訂單缺重量或超過 1 公斤(' + escapeHtml(bad.slice(0, 8).join('、')) + (bad.length > 8 ? '…' : '') + '),算不出郵資。請先處理。</div>', true); alert('還不能填郵費單:有 ' + bad.length + ' 張訂單缺重量或超過 1 公斤。'); return; }
+    if(bad.length){ showNote('<div style="color:var(--warn);"><b>⚠ 還不能填郵費單:</b>有 ' + bad.length + ' 張訂單缺重量或超過 1 公斤(' + escapeHtml(bad.slice(0, 8).join('、')) + (bad.length > 8 ? '…' : '') + '),算不出郵資。請先處理。</div>', true); if(win) try{ win.close(); }catch(e){} alert('還不能填郵費單:有 ' + bad.length + ' 張訂單缺重量或超過 1 公斤。'); return; }
   }
   const lines = Object.values(tiers).sort((a, b) => a.fee - b.fee), totalN = lines.reduce((a, l) => a + l.n, 0), totalFee = lines.reduce((a, l) => a + l.n * l.fee, 0);
   const btn = flowEl('feeDownloadBtn', 'lfDlFee'); if(btn){ btn.dataset.t0 = btn.dataset.t0 || btn.textContent; btn.disabled = true; btn.textContent = '產生中…'; }
   try{
+    dateText = feeDateFromInput() || dateText;
     const bytes = await feeBuildPdf({sender, contract, dateText, typeText, lines, totalN, totalFee});
-    postDownloadBytes(bytes, '特約郵件郵費單_' + fmtDate() + '.pdf', 'application/pdf');
+    const fname = '特約郵件郵費單_' + fmtDate() + '.pdf';
+    if(win){ const u = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'})); win.location.href = u; setTimeout(() => URL.revokeObjectURL(u), 120000); }
+    else postDownloadBytes(bytes, fname, 'application/pdf');
     const src = useReceipt ? '<b>照您放的執據填的</b>(' + rc.rows.length + ' 筆,執據日期 ' + escapeHtml(dateText) + '),件數和郵資跟軟體一樣' : '<span style="color:var(--warn);"><b>⚠ 沒有放執據,這份是依運費表估算的</b></span>;請先放執據 PDF(第 3 步)再下載,郵資才會跟軟體一樣';
-    showNote('<div><b>特約郵件郵費單已填好:</b>' + totalN + ' 張,郵資共 <b>' + totalFee + ' 元</b>(' + lines.map(l => l.label + ' × ' + l.n + '(每件 ' + l.fee + ' 元)').join('、') + ')' + (heldN ? ';略過 ' + heldN + ' 張(缺貨 / 明天出)' : '') + '。</div><div style="margin-top:6px;">' + src + '。已存成 PDF,<b>直接印 4 份</b>(單子下面寫「一式四份」);右邊「※」的欄位是郵局複核用,沒有填。</div>', !useReceipt);
+    showNote('<div><b>特約郵件郵費單已填好:</b>' + totalN + ' 張,郵資共 <b>' + totalFee + ' 元</b>(' + lines.map(l => l.label + ' × ' + l.n + '(每件 ' + l.fee + ' 元)').join('、') + ')' + (heldN ? ';略過 ' + heldN + ' 張(缺貨 / 明天出)' : '') + '。</div><div style="margin-top:6px;">' + src + '。' + (win ? '已在新分頁開啟,按 <b>Ctrl + P</b>,份數填 <b>4</b>' : '已存成 PDF,<b>直接印 4 份</b>') + '(單子下面寫「一式四份」);右邊「※」的欄位是郵局複核用,沒有填。</div>', !useReceipt);
   }catch(err){
+    if(win) try{ win.close(); }catch(e){}
     showNote('<div style="color:var(--warn);"><b>產生郵費單失敗:</b>' + escapeHtml(err.message) + '</div>', true); alert('產生郵費單失敗:' + err.message);
   }finally{
     if(btn){ btn.disabled = false; btn.textContent = btn.dataset.t0 || '下載'; }
