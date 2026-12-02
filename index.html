@@ -1193,6 +1193,8 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 .ecan-copy{padding:3px 10px !important;font-size:12px !important;min-height:0 !important;line-height:1.5;}
 .ecan-steps{margin:6px 0 0 18px;padding:0;line-height:1.8;}
 .guide-step-block .ecan-copy{margin-left:6px;}
+.ship-order .so-rule{flex-basis:100%;margin-top:4px;padding:6px 10px;border-radius:8px;background:#fff3cd;color:#7a4b00;font-size:13px;line-height:1.7;}
+.ship-order .so-warn{color:#b3261e;}
 .ship-order .so-n{font-size:12px;opacity:.75;}
 </style>
 </head>
@@ -2203,7 +2205,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261010-100'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261010-101'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -4376,7 +4378,15 @@ const SHIP_ORDER = [['LINE 黑貓', 'line', ''], ['官網', 'shop', '(宅配都�
 function renderShipOrderBar(){
   const bar = document.getElementById('shipOrderBar'); if(!bar) return;
   try{ document.body.classList.toggle('ch-shop', currentChannel === 'shop'); const eb = document.getElementById('ecanBox'); if(eb) eb.style.display = currentChannel === 'momo' ? 'block' : 'none'; }catch(e){}
-  bar.innerHTML = '<span class="so-t">出貨順序</span>' + SHIP_ORDER.map((x, i) => (i ? '<span class="so-a">→</span>' : '') + '<button type="button" class="so-s' + (x[1] === currentChannel ? ' on' : '') + '" onclick="selectChannel(\'' + x[1] + '\')">' + (i + 1) + '. ' + x[0] + '</button>' + (x[2] ? '<span class="so-n">' + x[2] + '</span>' : '')).join('');
+  bar.innerHTML = '<span class="so-t">出貨順序</span>' + SHIP_ORDER.map((x, i) => (i ? '<span class="so-a">→</span>' : '') + '<button type="button" class="so-s' + (x[1] === currentChannel ? ' on' : '') + '" onclick="selectChannel(\'' + x[1] + '\')">' + (i + 1) + '. ' + x[0] + '</button>' + (x[2] ? '<span class="so-n">' + x[2] + '</span>' : '')).join('') + shipPostRuleHtml();
+}
+// 郵局的週末規則:週五、週六不包郵局;週日可以包,交寄日期寫週一
+function shipPostRuleHtml(){
+  const wd = new Date().getDay(), mon = wdLabel(ymd(bizNext(new Date())));
+  let now = '';
+  if(wd === 5 || wd === 6) now = '<b class="so-warn">⚠ 今天是週' + (wd === 5 ? '五' : '六') + ':郵局的先不包,留到週日包(交寄日期寫週一 ' + escapeHtml(mon) + ')。</b>';
+  else if(wd === 0) now = '<b class="so-ok">今天週日:郵局可以包,交寄日期要寫週一 ' + escapeHtml(mon) + '。</b>';
+  return '<div class="so-rule">📮 郵局規則:<b>週五、週六不包郵局</b>;<b>週日可以包,交寄日期寫週一</b>。' + (now ? '<br>' + now : '') + '</div>';
 }
 setTimeout(renderShipOrderBar, 0);
 function selectChannel(ch){
