@@ -1182,6 +1182,12 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 .ship-order .so-s{border:1px solid var(--border,#ccc);border-radius:999px;padding:3px 10px;background:transparent;color:inherit;cursor:pointer;font:inherit;}
 .ship-order .so-s.on{background:var(--accent,#2a6f4f);border-color:var(--accent,#2a6f4f);color:#fff;font-weight:700;}
 .ship-order .so-a{opacity:.5;}
+.ecan-box{margin:0 0 10px;padding:10px 12px;border:1px solid var(--border,#ddd);border-radius:10px;background:var(--card,#fafafa);font-size:13px;}
+.ecan-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
+.ecan-link{font-weight:700;color:var(--accent,#2a6f4f);text-decoration:underline;}
+.ecan-copy{padding:3px 10px !important;font-size:12px !important;min-height:0 !important;line-height:1.5;}
+.ecan-steps{margin:6px 0 0 18px;padding:0;line-height:1.8;}
+.guide-step-block .ecan-copy{margin-left:6px;}
 .ship-order .so-n{font-size:12px;opacity:.75;}
 </style>
 </head>
@@ -1531,6 +1537,10 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
   <div id="page1">
 
   <div class="ship-order no-print" id="shipOrderBar"></div>
+  <div class="ecan-box no-print" id="ecanBox" style="display:none;">
+    <div class="ecan-head"><b>🚚 宅配通派車(MOMO)</b><a class="ecan-link" href="https://www.e-can.com.tw/" target="_blank" rel="noopener">打開宅配通官網 ↗</a><button type="button" class="ghost ecan-copy" onclick="ecanCopy(this)">複製 028397</button></div>
+    <ol class="ecan-steps"><li>點右下角「客服」→「契客專區」→「派車取件」</li><li>「契約客戶」→「合作廠商」→ 合作夥伴選 <b>富邦甲配</b></li><li>店家編號貼上 <b>028397</b>,輸入驗證碼,按「確認」</li></ol>
+  </div>
 
   <div class="channels no-print">
     <button class="chan-btn active" id="chan-line" onclick="selectChannel('line')">
@@ -1643,6 +1653,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
             <input type="file" id="lfInAll" multiple accept=".pdf,application/pdf" style="display:none;">
             <div class="p2-chips"><div class="p2-chip" id="lfChipLabel"></div><div class="p2-chip" id="lfChipReceipt"></div></div>
             <div class="gift-note no-print" id="lfDropNote" style="display:none;"></div>
+            <div class="lf-datepick" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">📅 <b>交寄日期</b> <input type="date" class="post-ship-date" id="lfShipDate" style="width:150px;" onchange="postShipSet(this.value)"><small style="color:var(--ink-soft);">預設是下一個上班日(週五、六、日 → 週一);要跟軟體裡的日期一樣,郵費單也會印這個日期</small></div>
             <div style="margin-top:8px;"><button class="guide-btn" id="lfConfirm" disabled>確認</button><span class="lf-hint" id="lfConfirmHint">還缺:地址標籤 PDF、大宗執據 PDF</span></div>
             <div class="gift-note no-print" id="lfNoteS3" style="display:none;"></div></div></li>
 <li class="lf-step lf-nobody"><div class="lf-st"><span class="lf-stt"><b>印出來</b><span class="lf-stn">第 3 步按「確認」之後,可以印的東西就會出現在下面。</span></span></div><div class="lf-actarea">
@@ -2184,7 +2195,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261010-91'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261010-93'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -4347,11 +4358,16 @@ function applyChannelUploadUI(ch){
   updateLineFlow();
 }
 
+function ecanCopy(btn){
+  const t = '028397', done = () => { const o = btn.dataset.t0 || btn.textContent; btn.dataset.t0 = o; btn.textContent = '✓ 已複製'; setTimeout(() => { btn.textContent = o; }, 1800); };
+  const fb = () => { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); }catch(e){} a.remove(); done(); };
+  try{ navigator.clipboard.writeText(t).then(done, fb); }catch(e){ fb(); }
+}
 // 出貨順序列:LINE 黑貓 → 官網(宅配一律黑貓)→ 蝦皮 → LINE 郵局(隔天早上寄送);點一下就切到那個通路
 const SHIP_ORDER = [['LINE 黑貓', 'line', ''], ['官網', 'shop', '(宅配都是黑貓)'], ['蝦皮', 'shopee', ''], ['LINE 郵局', 'line', '(隔天早上寄送)']];
 function renderShipOrderBar(){
   const bar = document.getElementById('shipOrderBar'); if(!bar) return;
-  try{ document.body.classList.toggle('ch-shop', currentChannel === 'shop'); }catch(e){}
+  try{ document.body.classList.toggle('ch-shop', currentChannel === 'shop'); const eb = document.getElementById('ecanBox'); if(eb) eb.style.display = currentChannel === 'momo' ? 'block' : 'none'; }catch(e){}
   bar.innerHTML = '<span class="so-t">出貨順序</span>' + SHIP_ORDER.map((x, i) => (i ? '<span class="so-a">→</span>' : '') + '<button type="button" class="so-s' + (x[1] === currentChannel ? ' on' : '') + '" onclick="selectChannel(\'' + x[1] + '\')">' + (i + 1) + '. ' + x[0] + '</button>' + (x[2] ? '<span class="so-n">' + x[2] + '</span>' : '')).join('');
 }
 setTimeout(renderShipOrderBar, 0);
@@ -4710,9 +4726,15 @@ const CHANNEL_GUIDES = {
       {text: '登入 MOMO 供應商後台,到「出貨中」→「已印單」→「訂單查詢-第三方物流」。'},
       {text: '把訂單下載成 Excel 檔(檔名像「出貨中_已印單_訂單查詢-第三方物流.xls」)。'},
       {text: '回到這裡選「MOMO」,把檔案拖曳到上傳區,或點擊選擇。這個檔案有密碼,第一次會請您輸入,之後這台電腦會記住。'},
-      {text: '按「開始處理」,下面會出現檢貨單。商品代碼用檔案裡的「原廠編號」,所以要跟 SKU 表的代碼一樣。'}
+      {text: '按「開始處理」,下面會出現檢貨單。商品代碼用檔案裡的「原廠編號」,所以要跟 SKU 表的代碼一樣。'},
+      {text: '<b>宅配通要自己叫車來收:</b>MOMO 的宅配單是 MOMO 系統印好的,包好貼好之後,到宅配通網站「派車取件」。'},
+      {text: '打開 <a href="https://www.e-can.com.tw/" target="_blank" rel="noopener">宅配通官網 www.e-can.com.tw</a>(點了會開新分頁),點右下角的「客服」小圖示(🎧)。'},
+      {text: '選「契客專區」,再點「<b>派車取件</b>」。'},
+      {text: '跳出視窗後,點上方「<b>契約客戶</b>」,再點「<b>合作廠商</b>」。'},
+      {text: '「合作夥伴」選 <b>富邦甲配</b>;「店家編號」輸入 <b>028397</b> <button type="button" class="ghost ecan-copy" onclick="ecanCopy(this)">複製 028397</button>'},
+      {text: '輸入圖片上的「驗證碼」(看不清楚可以按旁邊的重新整理),按「<b>確認</b>」,就派車完成了。'}
     ],
-    note: 'MOMO 的宅配單(宅配通)是 MOMO 系統印的,這裡只負責檢貨,不需要匯出黑貓檔或印標籤。檔案裡看不到收件人地址,姓名也被 MOMO 遮住,這是正常的。'
+    note: 'MOMO 的宅配單(宅配通)是 MOMO 系統印的,這裡只負責檢貨,不需要匯出黑貓檔或印標籤。檔案裡看不到收件人地址,姓名也被 MOMO 遮住,這是正常的。派車時如果客服回「系統忙碌中,請稍後再試」,隔幾分鐘再按一次「確認」就好。'
   },
   pinkoi: {
     title: 'PINKOI・操作教學',
@@ -9266,6 +9288,8 @@ function lfInitShots(){ Object.keys(LF_SHOTS).forEach(k => document.querySelecto
 function lfZoom(src){ let b = document.getElementById('lfLightbox'); if(!b){ b = document.createElement('div'); b.id = 'lfLightbox'; b.innerHTML = '<img alt="">'; b.onclick = () => { b.style.display = 'none'; }; document.body.appendChild(b); } b.querySelector('img').src = src; b.style.display = 'flex'; }
 function flowEl(oldId, newId){ return document.getElementById(isLineFlow() ? newId : oldId); }   // LINE 流程的說明和按鈕在步驟裡(新編號);其他通路還是原本的位置
 var lfPdf = {label: null, receipt: null, ready: false, urls: {}, nLabel: 0, nReceipt: 0, dateWarn: ''};
+function lfInitShipDate(){ document.querySelectorAll('.post-ship-date').forEach(el => { el.value = postShipIso(); }); }
+setTimeout(lfInitShipDate, 0);
 function lfResetPdfs(){ ['label', 'receipt'].forEach(k => { if(lfPdf.urls[k]){ try{ URL.revokeObjectURL(lfPdf.urls[k]); }catch(e){} } }); lfPdf = {label: null, receipt: null, ready: false, urls: {}, nLabel: 0, nReceipt: 0, dateWarn: ''}; lfDropMsgs = []; lfRefreshStep3(); lfRenderStep4(); const n = document.getElementById('lfNoteS3'); if(n){ n.style.display = 'none'; n.innerHTML = ''; } }
 var lfDropMsgs = [];
 function lfRefreshStep3(){
@@ -9326,7 +9350,7 @@ async function confirmPostPdfs(){
     ['label', 'receipt'].forEach(k => { if(lfPdf.urls[k]){ try{ URL.revokeObjectURL(lfPdf.urls[k]); }catch(e){} } });
     lfPdf.label = labelFile; lfPdf.receipt = receiptFile; lfPdf.urls = {label: URL.createObjectURL(labelFile), receipt: URL.createObjectURL(receiptFile)};
     lfPdf.nLabel = lt.length; lfPdf.nReceipt = rt.length; lfPdf.ready = true;
-    const mt = res.meta || {}, today = minguoDate(); lfPdf.dateWarn = (mt.dateText && mt.dateText !== today) ? '執據上的交寄日期是 ' + mt.dateText + ',今天是 ' + today : '';
+    const mt = res.meta || {}; lfPdf.receiptDate = mt.dateText || ''; lfPdf.dateWarn = lfDateWarn();
     lfRefreshStep3(); lfRenderStep4();
   }catch(err){ show('<div style="color:var(--warn);"><b>讀取失敗:</b>' + escapeHtml(err.message) + '</div>', true); }
   finally{ btn.disabled = !(lfPdf.label && lfPdf.receipt); }
@@ -9334,11 +9358,11 @@ async function confirmPostPdfs(){
 function lfRenderStep4(){
   const box = document.getElementById('lfStep4'); if(!box) return;
   if(!lfPdf.ready){ box.innerHTML = '<div class="lf-wait">⏳ 還沒按「確認」。完成第 3 步(兩個 PDF 都放好、按「確認」)後,這裡會出現可以印、可以下載的東西。</div>'; return; }
-  box.innerHTML = (lfPdf.dateWarn ? '<div class="lf-datewarn"><b>⚠ ' + escapeHtml(lfPdf.dateWarn) + '。</b>日期不對的話,先回軟體把「交寄日期」改成今天、重印標籤和執據,再回第 3 步重放,不然印出來的日期是錯的。</div>' : '') +
+  box.innerHTML = (lfPdf.dateWarn ? '<div class="lf-datewarn"><b>⚠ ' + escapeHtml(lfPdf.dateWarn) + '。</b>日期不對的話,先回軟體把「交寄日期」改成 ' + escapeHtml(postShipMinguo()) + '、重印標籤和執據,再回第 3 步重放;或把上面的交寄日期改成跟執據一樣。</div>' : '') +
     '<div class="lf-print"><div class="lf-pi"><b>📄 地址標籤</b>(' + lfPdf.nLabel + ' 張)<small>印在<b>標籤紙</b></small></div><button class="lf-act" onclick="lfOpenPdf(\'label\')">🖨 開啟列印</button><button class="lf-act ghost" onclick="lfDownloadPdf(\'label\')">⬇ 下載</button></div>' +
     '<div class="lf-print" style="flex-wrap:wrap;"><div class="lf-pi"><b>↔ 標籤位置微調</b><small>印出來歪了才用:右、下填正數,左、上填負數(單位 mm,例如 1 = 往右 1 毫米)</small></div><span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;">左右 <input type="number" step="0.5" id="lfShX" value="' + lfShiftGet().x + '" style="width:64px;"> 上下 <input type="number" step="0.5" id="lfShY" value="' + lfShiftGet().y + '" style="width:64px;"><button class="lf-act" onclick="lfShiftGo(\'open\')">🖨 開啟列印</button><button class="lf-act ghost" onclick="lfShiftGo(\'dl\')">⬇ 下載</button></span></div>' +
     '<div class="lf-print"><div class="lf-pi"><b>📄 大宗執據</b>(' + lfPdf.nReceipt + ' 筆)<small>A4 印 <b>2 份</b></small></div><button class="lf-act" onclick="lfOpenPdf(\'receipt\')">🖨 開啟列印</button><button class="lf-act ghost" onclick="lfDownloadPdf(\'receipt\')">⬇ 下載</button></div>' +
-    '<div class="lf-print"><div class="lf-pi"><b>📄 特約郵件郵費單</b><small>A4 印 <b>4 份</b>(下載 PDF 直接列印),件數和郵資照執據填</small></div><span style="display:inline-flex;gap:6px;align-items:center;">交寄日期 <input type="date" id="lfFeeDate" value="' + feeDateDefaultIso() + '" style="width:140px;"></span><button class="lf-act" id="lfDlFeeOpen" onclick="downloadPostFeeSheet(\'open\')">🖨 開啟列印</button><button class="lf-act ghost" id="lfDlFee" onclick="downloadPostFeeSheet()">⬇ 下載</button></div>';
+    '<div class="lf-print"><div class="lf-pi"><b>📄 特約郵件郵費單</b><small>A4 印 <b>4 份</b>(下載 PDF 直接列印),件數和郵資照執據填</small></div><span style="display:inline-flex;gap:6px;align-items:center;">交寄日期 <input type="date" class="post-ship-date" id="lfFeeDate" value="' + postShipIso() + '" style="width:140px;" onchange="postShipSet(this.value)"></span><button class="lf-act" id="lfDlFeeOpen" onclick="downloadPostFeeSheet(\'open\')">🖨 開啟列印</button><button class="lf-act ghost" id="lfDlFee" onclick="downloadPostFeeSheet()">⬇ 下載</button></div>';
 }
 function lfOpenPdf(kind){ const u = lfPdf.urls[kind]; if(!u) return; window.open(u, '_blank'); const n = document.getElementById('lfNoteS4'); if(n){ n.innerHTML = '已在新分頁開啟。請在那個分頁按 <b>Ctrl + P</b> 列印(' + (kind === 'label' ? '放標籤紙' : 'A4 印 2 份') + ')。'; n.style.display = 'block'; n.style.borderColor = ''; } }
 function lfDownloadPdf(kind){ const u = lfPdf.urls[kind], f = lfPdf[kind]; if(!u || !f) return; const a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
@@ -9604,8 +9628,8 @@ async function handlePostReceiptFile(file, noteId){
   mm.matches.forEach(x => { mOid[x.p.tracking] = x.oid; });
   const matchedIds = new Set(mm.matches.map(x => x.oid)), hold = exportHeldOrderIds(), missing = ids.filter(id => !matchedIds.has(id) && !hold.has(id));
   postReceiptSave({sig: rows[0].tracking + ':' + rows.length, t: Date.now(), meta, rows: rows.map(r => ({tracking: r.tracking, oid16: r.oid16 || '', oid: mOid[r.tracking] || '', name: r.name || '', g: r.g || 0, fee: r.fee || 0, region: r.region || '', phone: r.phone || ''}))});
-  const warns = [], today = minguoDate(), sums = rows.length + ' 筆' + (hasFee ? '、郵資共 ' + sumFee + ' 元' : '');
-  if(meta.dateText && meta.dateText !== today) warns.push('<b>⚠ 執據上的交寄日期是 ' + meta.dateText + ',今天是 ' + today + '。</b>請回郵政軟體把「交寄日期」改成今天(「外部交寄資料匯入」那頁的日期,或「本日交寄資料」的「修改交寄日期」),再重印執據和標籤;不然郵局收到的日期是錯的。');
+  const warns = [], today = postShipMinguo(), sums = rows.length + ' 筆' + (hasFee ? '、郵資共 ' + sumFee + ' 元' : '');
+  if(meta.dateText && meta.dateText !== today) warns.push('<b>⚠ 執據上的交寄日期是 ' + meta.dateText + ',你選的交寄日期是 ' + today + '。</b>請回郵政軟體把「交寄日期」改成 ' + today + '(「外部交寄資料匯入」那頁的日期,或「本日交寄資料」的「修改交寄日期」),再重印執據和標籤;不然郵局收到的日期是錯的。');
   if(meta.total != null && (meta.total !== rows.length || (hasFee && meta.fee != null && meta.fee !== sumFee))) warns.push('⚠ 執據上寫「合計 ' + meta.total + ' 件,郵資共 ' + meta.fee + ' 元」,但我讀到 ' + sums + ',可能有漏讀,請對一下 PDF。');
   if(mm.unmatched.length) warns.push('⚠ 有 ' + mm.unmatched.length + ' 筆對不到這批訂單:' + escapeHtml(mm.unmatched.slice(0, 8).map(r => r.name || r.tracking).join('、')) + (mm.unmatched.length > 8 ? '…' : '') + '(可能是別批的,或訂單已經不在這批)。');
   if(missing.length) warns.push('⚠ 這批郵局訂單有 ' + missing.length + ' 張沒出現在執據裡:' + escapeHtml(missing.slice(0, 6).join('、')) + (missing.length > 6 ? '…' : '') + '(缺貨、明天出的不算)。可能忘了印,或軟體匯入時漏了。');
@@ -9679,15 +9703,23 @@ async function lfShiftGo(mode){
   }catch(e){ say('<b>微調失敗:</b>' + escapeHtml(e.message), true); }
 }
 // 郵費單的「交寄日期」可以自己選:預設是執據上的日期(沒有執據就是今天);選了就以選的為準
-function feeDateDefaultIso(){
-  let t = ''; try{ const st = postReceiptLoad(), last = st[st.length - 1]; t = (last && last.meta && last.meta.dateText) || ''; }catch(e){}
-  const m = t.match(/(\d{2,3})年(\d{1,2})月(\d{1,2})日/); if(m) return (Number(m[1]) + 1911) + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0');
-  const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const POST_DATE_KEY = 'jeidi_post_date_v1';
+// 交寄日期:預設是「下一個上班日」(週一~四 → 隔天;週五、六、日 → 週一);自己改過就以改的為準(只記今天這一天,隔天又回到預設)
+function postShipIso(){
+  try{ const o = JSON.parse(localStorage.getItem(POST_DATE_KEY) || 'null'); if(o && o.for === ymd(new Date()) && /^\d{4}-\d{2}-\d{2}$/.test(o.v)) return o.v; }catch(e){}
+  return ymd(bizNext(new Date()));
 }
-function feeDateFromInput(){
-  const el = document.getElementById('lfFeeDate'), m = el && String(el.value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  return m ? (Number(m[1]) - 1911) + '年' + m[2] + '月' + m[3] + '日' : '';
+function postIsoToMinguo(iso){ const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? (Number(m[1]) - 1911) + '年' + m[2] + '月' + m[3] + '日' : ''; }
+function postShipMinguo(){ return postIsoToMinguo(postShipIso()); }
+function postShipSet(iso){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return;
+  try{ localStorage.setItem(POST_DATE_KEY, JSON.stringify({for: ymd(new Date()), v: iso})); }catch(e){}
+  document.querySelectorAll('.post-ship-date').forEach(el => { if(el.value !== iso) el.value = iso; });
+  if(typeof lfPdf !== 'undefined' && lfPdf.receiptDate !== undefined){ lfPdf.dateWarn = lfDateWarn(); try{ lfRenderStep4(); }catch(e){} }
 }
+function lfDateWarn(){ const want = postShipMinguo(); return (lfPdf.receiptDate && lfPdf.receiptDate !== want) ? '執據上的交寄日期是 ' + lfPdf.receiptDate + ',你選的交寄日期是 ' + want : ''; }
+function feeDateDefaultIso(){ return postShipIso(); }
+function feeDateFromInput(){ return postShipMinguo(); }
 async function downloadPostFeeSheet(mode){
   const win = mode === 'open' ? window.open('', '_blank') : null;   // 先開空白分頁(瀏覽器才不會擋),PDF 好了再放進去
   const note = flowEl('postExportNote', 'lfNoteS4');
@@ -9695,7 +9727,7 @@ async function downloadPostFeeSheet(mode){
   // 資料來源:剛放進來的「大宗執據」(件數、郵資、日期跟軟體一樣)優先;沒放才依運費表估算
   const rc = postReceiptLoad().slice(-1)[0];
   const useReceipt = !!rc && Date.now() - rc.t < 12 * 3600 * 1000 && rc.rows.length > 0 && rc.rows.every(r => r.fee > 0 && r.g > 0);
-  const tiers = {}; let heldN = 0, dateText = minguoDate(), sender = POST_FEE_SENDER, contract = POST_FIX.contract, typeText = POST_FEE_TYPE;
+  const tiers = {}; let heldN = 0, dateText = postShipMinguo(), sender = POST_FEE_SENDER, contract = POST_FIX.contract, typeText = POST_FEE_TYPE;
   if(useReceipt){
     rc.rows.forEach(r => { const lab = feeTierLabel(r.g), k = r.fee + '|' + lab; (tiers[k] = tiers[k] || {fee: r.fee, label: lab, n: 0}).n++; });
     const mt = rc.meta || {}; dateText = mt.dateText || dateText; sender = mt.sender || sender; contract = mt.contract || contract; typeText = mt.type || typeText;
@@ -9716,7 +9748,7 @@ async function downloadPostFeeSheet(mode){
   const lines = Object.values(tiers).sort((a, b) => a.fee - b.fee), totalN = lines.reduce((a, l) => a + l.n, 0), totalFee = lines.reduce((a, l) => a + l.n * l.fee, 0);
   const btn = flowEl('feeDownloadBtn', 'lfDlFee'); if(btn){ btn.dataset.t0 = btn.dataset.t0 || btn.textContent; btn.disabled = true; btn.textContent = '產生中…'; }
   try{
-    dateText = feeDateFromInput() || dateText;
+    dateText = postShipMinguo();   // 一律用「交寄日期」那一格選的
     const bytes = await feeBuildPdf({sender, contract, dateText, typeText, lines, totalN, totalFee});
     const fname = '特約郵件郵費單_' + fmtDate() + '.pdf';
     if(win){ const u = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'})); win.location.href = u; setTimeout(() => URL.revokeObjectURL(u), 120000); }
