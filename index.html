@@ -1169,6 +1169,13 @@
   }
   .auth-logo{width:176px;height:82px;}
   .header-logo{width:80px;height:37px;vertical-align:middle;margin-right:12px;}
+body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn{display:none !important;}
+.ship-order{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;padding:8px 10px;border:1px solid var(--border,#ddd);border-radius:10px;background:var(--card,#fafafa);font-size:13px;}
+.ship-order .so-t{font-weight:700;margin-right:2px;}
+.ship-order .so-s{border:1px solid var(--border,#ccc);border-radius:999px;padding:3px 10px;background:transparent;color:inherit;cursor:pointer;font:inherit;}
+.ship-order .so-s.on{background:var(--accent,#2a6f4f);border-color:var(--accent,#2a6f4f);color:#fff;font-weight:700;}
+.ship-order .so-a{opacity:.5;}
+.ship-order .so-n{font-size:12px;opacity:.75;}
 </style>
 </head>
 <body>
@@ -1494,6 +1501,8 @@
   </div>
 
   <div id="page1">
+
+  <div class="ship-order no-print" id="shipOrderBar"></div>
 
   <div class="channels no-print">
     <button class="chan-btn active" id="chan-line" onclick="selectChannel('line')">
@@ -2114,7 +2123,7 @@
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261010-87'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261010-88'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -4277,8 +4286,16 @@ function applyChannelUploadUI(ch){
   updateLineFlow();
 }
 
+// 出貨順序列:LINE 黑貓 → 官網(宅配一律黑貓)→ 蝦皮 → LINE 郵局(隔天早上寄送);點一下就切到那個通路
+const SHIP_ORDER = [['LINE 黑貓', 'line', ''], ['官網', 'shop', '(宅配都是黑貓)'], ['蝦皮', 'shopee', ''], ['LINE 郵局', 'line', '(隔天早上寄送)']];
+function renderShipOrderBar(){
+  const bar = document.getElementById('shipOrderBar'); if(!bar) return;
+  try{ document.body.classList.toggle('ch-shop', currentChannel === 'shop'); }catch(e){}
+  bar.innerHTML = '<span class="so-t">出貨順序</span>' + SHIP_ORDER.map((x, i) => (i ? '<span class="so-a">→</span>' : '') + '<button type="button" class="so-s' + (x[1] === currentChannel ? ' on' : '') + '" onclick="selectChannel(\'' + x[1] + '\')">' + (i + 1) + '. ' + x[0] + '</button>' + (x[2] ? '<span class="so-n">' + x[2] + '</span>' : '')).join('');
+}
+setTimeout(renderShipOrderBar, 0);
 function selectChannel(ch){
-  setTimeout(()=>{ renderShopGiftNote(); renderDupImportNote(); updateLineFlow(); renderKerryCutoffUi(); }, 0);   // 通路切換完成後,更新上方提示的顯示
+  setTimeout(()=>{ renderShipOrderBar(); renderShopGiftNote(); renderDupImportNote(); updateLineFlow(); renderKerryCutoffUi(); }, 0);   // 通路切換完成後,更新上方提示的顯示
   if(ch === currentChannel) return;
   saveChannelBatch(currentChannel);
   currentChannel = ch;
@@ -7503,6 +7520,7 @@ function restoreState(){
 
     loadChannelBatch(currentChannel);
     updateChannelButtonAlerts();
+    renderShipOrderBar();
 
     if(parsedItems.length > 0){
       const savedTime = state.savedAt ? new Date(state.savedAt).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}) : '';
@@ -8801,13 +8819,14 @@ function autoCarrierOf(it){
 }
 function itemCarrier(it){
   if(!isHomeDeliveryItem(it)) return null;
+  if(currentChannel === 'shop') return 'kerry';   // 官網的宅配一律黑貓,沒有郵局
   if(it.carrier === 'kerry' || it.carrier === 'post') return it.carrier;   // 手動選的
   return autoCarrierOf(it) || getDefaultCarrier();
 }
 function orderCarrier(its){ return itemCarrier(its[0]); }
 function toggleCarrier(idx){
   const its = pickOrderGroups[idx];
-  if(!its || !its.length) return;
+  if(!its || !its.length || currentChannel === 'shop') return;
   const next = orderCarrier(its) === 'post' ? 'kerry' : 'post';
   // 換成「跟預設一樣」的那家 → 清掉這張的明確選擇,繼續跟著預設走;換成跟預設不一樣的,才記下來
   const base = autoCarrierOf(its[0]) || getDefaultCarrier();   // LINE 禮物的「預設」是依重量自動分的結果
@@ -8969,7 +8988,7 @@ function shipTagHtml(its, idx){
   return '<span class="pc-ship-wrap"><span class="pc-ship-tag pc-ship-' + c + '">' + CH[currentChannel] + '・' + CARRIER_LABEL[c] + '</span>' + wt + '</span>';
 }
 function carrierBtnHtml(its, idx){
-  if(!isHomeDeliveryItem(its[0])) return '';
+  if(!isHomeDeliveryItem(its[0]) || currentChannel === 'shop') return '';
   return '<button class="pc-carrier-btn" onclick="toggleCarrier(' + idx + ')" title="這張訂單換一家寄(LINE 禮物會依重量自動分,這裡可以手動換)">' + (orderCarrier(its) === 'post' ? '改黑貓' : '改回郵局') + '</button>';
 }
 let carrierFilter = 'all';
