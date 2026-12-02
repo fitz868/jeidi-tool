@@ -2195,7 +2195,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261010-93'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261010-94'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -9378,6 +9378,7 @@ const LF_PS_SETUP = "$ErrorActionPreference = 'Stop'\nAdd-Type -AssemblyName Sys
 function lfNavigate(u){ const a = document.createElement('a'); a.href = u; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove(); }
 function lfLaunchOk(){ try{ return localStorage.getItem('jeidi_launch_ok_v2') === '1'; }catch(e){ return false; } }
 function lfLaunchOkSet(v){ try{ if(v) localStorage.setItem('jeidi_launch_ok_v2', '1'); else localStorage.removeItem('jeidi_launch_ok_v2'); }catch(e){} }
+function lfCopyText(btn, t){ const done = () => { const o = btn.dataset.t0 || btn.textContent; btn.dataset.t0 = o; btn.textContent = '✓ 已複製'; setTimeout(() => { btn.textContent = o; }, 1800); }; const fb = () => { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); }catch(e){} a.remove(); done(); }; try{ navigator.clipboard.writeText(t).then(done, fb); }catch(e){ fb(); } }
 function lfOpenBoxHide(){ const b = document.getElementById('lfOpenBox'); if(b){ b.style.display = 'none'; b.innerHTML = ''; } }
 function lfOpenBoxDone(){ lfLaunchOkSet(true); lfOpenBoxHide(); }
 function lfOpenPostSoftware(){
@@ -9387,14 +9388,14 @@ function lfOpenPostSoftware(){
   setTimeout(() => {   // 網頁沒辦法確定軟體有沒有打開;如果視窗沒有失去焦點(沒有跳出東西、軟體也沒開起來),就把「怎麼辦」直接擺出來
     window.removeEventListener('blur', onBlur); const box = document.getElementById('lfOpenBox'); if(!box) return;
     if(blurred){ lfLaunchOkSet(true); lfOpenBoxHide(); return; }
-    if(lfLaunchOk()){ box.style.display = 'block'; box.innerHTML = '已送出。軟體視窗有時會躲在瀏覽器後面,請看一下工作列。如果這次軟體沒開起來,請再按一次;還是不行,代表設定被清掉了 → <button class="lf-btn" onclick="lfLaunchOkSet(false); lfDownloadLaunchSetup()">重新下載設定檔</button>'; return; }
+    if(lfLaunchOk()){ box.style.display = 'block'; box.innerHTML = '已送出。軟體視窗有時會躲在瀏覽器後面,請看一下工作列。如果這次軟體沒開起來,請再按一次;還是不行,代表設定被清掉了 → <button class="lf-btn" onclick="lfLaunchOkSet(false); lfDownloadLaunchSetup()">重新下載設定檔</button><div style="margin-top:8px;border-top:1px dashed var(--line);padding-top:6px;"><b>想確認設定有沒有生效:</b>按鍵盤 <b>Win + R</b>,貼上 <b>jeidipost://open</b>(<button class="lf-btn" onclick="lfCopyText(this, \'jeidipost://open\')">複製</button>)按 Enter。軟體有開 = 設定成功,只是 Chrome 沒再問(之前選過「一律允許」就不會再問);完全沒開 = 設定沒生效,請重新下載設定檔再雙擊一次。</div>'; return; }
     box.style.display = 'block';
     box.innerHTML = '<b>已送出「打開郵政軟體」。</b>請看有沒有東西跳出來:<br>' +
       '• 瀏覽器問「要開啟…嗎?」→ 勾「<b>一律允許</b>」→ 開啟。軟體就會打開。<br>' +
       '• <b>什麼都沒有跳出來、軟體也沒開</b> → 這台電腦還沒做過<b>一次性設定</b>:<ol>' +
       '<li><button class="lf-act" onclick="lfDownloadLaunchSetup()">⬇ 下載設定檔</button>(Chrome 說「這類檔案可能有害」→ 選「保留」)</li>' +
       '<li>到「下載」資料夾<b>雙擊</b>這個檔案,等跳出「設定完成」(之前做過的也請重做一次,新版會把軟體視窗拉到最前面)</li><li>回來<b>再按一次</b>「🖥 打開郵政軟體」</li></ol>' +
-      '<button class="lf-btn" onclick="lfOpenBoxDone()">我已經設定好了,不用再顯示</button>';
+      '<button class="lf-btn" onclick="lfOpenBoxDone()">我已經設定好了,不用再顯示</button><div style="margin-top:8px;border-top:1px dashed var(--line);padding-top:6px;"><b>想確認設定有沒有生效:</b>按鍵盤 <b>Win + R</b>,貼上 <b>jeidipost://open</b>(<button class="lf-btn" onclick="lfCopyText(this, \'jeidipost://open\')">複製</button>)按 Enter。軟體有開 = 設定成功,只是 Chrome 沒再問(之前選過「一律允許」就不會再問);完全沒開 = 設定沒生效,請重新下載設定檔再雙擊一次。</div>';
   }, 1500);
 }
 function lfBatWrap(ps){ return '@echo off\r\nchcp 65001 >nul\r\npowershell -NoProfile -ExecutionPolicy Bypass -Command "$s = [System.IO.File]::ReadAllText(\'%~f0\', [System.Text.Encoding]::UTF8); $i = $s.LastIndexOf(\'#PS-START#\'); Invoke-Expression $s.Substring($i + 10)"\r\nexit /b\r\n#PS-START#\r\n' + ps.replace(/\r?\n/g, '\r\n'); }
