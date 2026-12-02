@@ -2203,7 +2203,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261202-106'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261202-107'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -6245,6 +6245,12 @@ function parsePostReceiptNew(items){
       else if((m = t.match(/^(.+?)\(.*\)$/)) && !r.name){ r.name = m[1].trim(); known.add(t); }
       else if((m = t.match(/^(\d{3}(?:\d{3})?)\s+(\S.*)$/)) && !r.region){ r.zip = m[1]; r.region = m[2].trim(); known.add(t); }
     });
+    const zipIt = bands[k].find(i => /^\(\d{3}(?:\d{3})?\)$/.test(i.s.trim()));   // 新版執據:「電話 姓名 (郵遞區號)地址」,沒有重量、郵資、銷貨單編號
+    if(zipIt && !r.name){
+      const nm = bands[k].filter(i => i.x >= zipIt.x - 140 && i.x < zipIt.x - 5 && i.s.trim() !== r.phone).sort((p, q) => p.x - q.x)[0];
+      const ad = bands[k].filter(i => i.x > zipIt.x + 5).sort((p, q) => q.y - p.y || p.x - q.x).map(i => i.s.trim()).join('');
+      if(nm){ r.name = nm.s.trim(); r.zip = zipIt.s.trim().replace(/[()]/g, ''); r.region = ad; r.addr = ad; r.content = ''; rows.push(r); return; }
+    }
     r.content = texts.filter(t => !known.has(t)).pop() || '';
     rows.push(r);
   });
@@ -6289,7 +6295,9 @@ function matchPostReceipt(pdfRows, sent, channel, tplIds){
     let best = -1, bestScore = 0;
     sent.forEach((x, i) => {
       if(used.has(i) || x.ch !== channel || postNameKey(x.name) !== nk) return;
-      const score = (x.g === p.g ? 2 : 0) + (rg && postRegionKey(x.addr).includes(rg) ? 1 : 0);
+      const pd = String(p.phone || '').replace(/\D/g, ''), xd = String(x.phone || '').replace(/\D/g, '').replace(/^886/, '0');
+      const score = (p.g && x.g === p.g ? 2 : 0) + (rg && postRegionKey(x.addr).includes(rg) ? 1 : 0) + (pd && xd && pd === xd ? 3 : 0)
+        + (p.addr && postRegionKey(x.addr).replace(/\d+樓.*$/, '').slice(0, 10) === postRegionKey(p.addr).replace(/\d+樓.*$/, '').slice(0, 10) ? 1 : 0);
       if(score > bestScore){ best = i; bestScore = score; }
     });
     if(best >= 0 && !usedOid.has(sent[best].oid)){ used.add(best); usedOid.add(sent[best].oid); matches.push({p, oid: sent[best].oid, s: sent[best]}); } else unmatched.push(p);
