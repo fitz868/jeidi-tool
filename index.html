@@ -2203,7 +2203,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261202-107'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261202-108'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -6908,8 +6908,8 @@ function categorizeShipping(method){
   if(m.includes('超商')) return 'store'; // 無法判斷確切超商品牌時的備援分類
   return 'kerry';
 }
-const SHIP_CATEGORY_LABEL = {kerry:'黑貓', store:'超商(未分類)', sf:'順豐', next:'蝦皮隔日到貨', home:'蝦皮店到家宅配', shop2shop:'蝦皮店到店', family:'全家', seven:'7-11', hct:'新竹物流', intl:'跨境/國際配送', ecan:'宅配通'};
-const CATEGORY_TOTAL_KEYS = ['kerry','seven','family','next','home','shop2shop','hct','sf','intl','ecan'];
+const SHIP_CATEGORY_LABEL = {kerry:'黑貓', post:'郵局', store:'超商(未分類)', sf:'順豐', next:'蝦皮隔日到貨', home:'蝦皮店到家宅配', shop2shop:'蝦皮店到店', family:'全家', seven:'7-11', hct:'新竹物流', intl:'跨境/國際配送', ecan:'宅配通'};
+const CATEGORY_TOTAL_KEYS = ['kerry','post','seven','family','next','home','shop2shop','hct','sf','intl','ecan'];
 
 // 官網(Shopify)匯出檔:同一張訂單會拆成好幾列,只有第一列有 Name/收件人等欄位,
 // 後面幾列是空的要沿用上面那列的值(表格合併儲存格匯出成CSV常見的樣子)
@@ -8309,19 +8309,21 @@ function toggleTomorrow(idx){
   else if(!on) currentBatchConfirmed = false;
   updatePickProgress(); filterPickList(); saveState();
 }
+// 出貨核對用的物流分類:宅配(kerry)裡實際走郵局的,獨立算「郵局」,其他照原本的分類
+function countCatOf(its){ const c = (its && its[0] && its[0].shippingCategory) || 'kerry'; try{ if(c === 'kerry' && typeof orderCarrier === 'function' && orderCarrier(its) === 'post') return 'post'; }catch(e){} return c; }
 // 目前這個通路的批次:今天要出的各物流有幾張、標了明天出貨的各物流有幾張(同步到雲端,出貨核對頁用)
 function computePlanCounts(){
   const plan = {}, tomorrowPlan = {}; let tomorrow = 0;
   pickOrderGroups.forEach(its => {
     if(!its || its.length === 0) return;
-    const cat = its[0].shippingCategory || 'kerry';
+    const cat = countCatOf(its);
     if(orderIsTomorrow(its)){ tomorrow++; tomorrowPlan[cat] = (tomorrowPlan[cat] || 0) + 1; }
     else plan[cat] = (plan[cat] || 0) + 1;
   });
   const shortPlan = {};   // 標了「缺貨」的(還在今天預計裡,但要看得出缺幾張)
-  document.querySelectorAll('#pickList .pick-card-later').forEach(c => { const g = pickOrderGroups[Number(String(c.id).replace('pick-card-', ''))]; if(g && g[0]){ const cat = g[0].shippingCategory || 'kerry'; shortPlan[cat] = (shortPlan[cat] || 0) + 1; } });
+  document.querySelectorAll('#pickList .pick-card-later').forEach(c => { const g = pickOrderGroups[Number(String(c.id).replace('pick-card-', ''))]; if(g && g[0]){ const cat = countCatOf(g); shortPlan[cat] = (shortPlan[cat] || 0) + 1; } });
   const packedPlan = {};   // 明天出、已經包好的(各物流)
-  document.querySelectorAll('#pickList .pick-card-packed').forEach(c => { const g = pickOrderGroups[Number(String(c.id).replace('pick-card-', ''))]; if(g && g[0]){ const cat = g[0].shippingCategory || 'kerry'; packedPlan[cat] = (packedPlan[cat] || 0) + 1; } });
+  document.querySelectorAll('#pickList .pick-card-packed').forEach(c => { const g = pickOrderGroups[Number(String(c.id).replace('pick-card-', ''))]; if(g && g[0]){ const cat = countCatOf(g); packedPlan[cat] = (packedPlan[cat] || 0) + 1; } });
   return {plan, tomorrow, tomorrowPlan, shortPlan, packedPlan};
 }
 
@@ -8701,7 +8703,7 @@ function recordDoneCards(doneCards){
     const its = pickOrderGroups[idx] || [];
     if(its.length > 0){
       doneOrderIds.add(its[0].orderId);
-      const cat = its[0].shippingCategory || 'kerry';
+      const cat = countCatOf(its);
       categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
       historyRecords.push({
         orderId: its[0].orderId,
