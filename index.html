@@ -1426,7 +1426,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
         <div class="pb-title">今日物流件數核對</div>
         <div class="desc" id="p1-summaryDesc"></div>
         <div class="stat-row" id="p1-statRow"></div>
-        <div class="desc" style="margin-top:8px;"><button type="button" class="lf-btn" onclick="moveTodayToPost()">把今天已確認的黑貓,改幾件成郵局</button> <span style="color:var(--ink-soft);">(例如今天郵局 36 件)</span></div>
+        <div class="desc" style="margin-top:8px;"><button type="button" class="lf-btn" onclick="moveTodayToPost()">把今天的黑貓、郵局件數改成指定數字</button> <span style="color:var(--ink-soft);">(例如黑貓 14、郵局 35)</span></div>
       </div>
     </details>
 
@@ -2204,7 +2204,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261202-109'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261202-110'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -8310,19 +8310,21 @@ function toggleTomorrow(idx){
   else if(!on) currentBatchConfirmed = false;
   updatePickProgress(); filterPickList(); saveState();
 }
-// 今天已經確認的件數裡,有幾件其實是走郵局:補一筆「調整紀錄」(黑貓 -N、郵局 +N),不動原本的紀錄,加總就會正確
+// 把今天已確認的「黑貓、郵局」件數直接設成指定的數字:算出跟目前的差,補一筆「調整紀錄」(不動原本的紀錄),按幾次結果都一樣
 async function moveTodayToPost(){
-  const have = Number(categoryTotals.kerry || 0);
-  const v = prompt('今天已確認的黑貓有 ' + have + ' 件。\n其中有幾件其實是走郵局?(輸入數字)', '36');
-  if(v === null) return;
-  const n = parseInt(String(v).trim(), 10);
-  if(!isFinite(n) || n <= 0){ alert('請輸入大於 0 的數字。'); return; }
-  if(n > have){ alert('今天的黑貓只有 ' + have + ' 件,不能改 ' + n + ' 件。\n(如果已經改過一次,再改會重複算,請先看目前的數字。)'); return; }
-  if(!confirm('要把今天的黑貓 ' + n + ' 件改成郵局嗎?\n改完:黑貓 ' + (have - n) + ' 件、郵局 ' + (Number(categoryTotals.post || 0) + n) + ' 件。\n(只會新增一筆調整紀錄,按一次就好。)')) return;
-  const ok = await savePickRecord('line', {kerry: -n, post: n}, 0, 0, 0, [], null);
+  const ck = Number(categoryTotals.kerry || 0), cp = Number(categoryTotals.post || 0);
+  const a = prompt('今天目前:黑貓 ' + ck + ' 件、郵局 ' + cp + ' 件。\n黑貓要改成幾件?', '14'); if(a === null) return;
+  const b = prompt('郵局要改成幾件?', '35'); if(b === null) return;
+  const tk = parseInt(String(a).trim(), 10), tp = parseInt(String(b).trim(), 10);
+  if(!isFinite(tk) || !isFinite(tp) || tk < 0 || tp < 0){ alert('請輸入 0 以上的數字。'); return; }
+  const dk = tk - ck, dp = tp - cp;
+  if(dk === 0 && dp === 0){ alert('目前就是黑貓 ' + ck + ' 件、郵局 ' + cp + ' 件,不用改。'); return; }
+  if(!confirm('要把今天改成:黑貓 ' + tk + ' 件、郵局 ' + tp + ' 件嗎?\n(目前黑貓 ' + ck + '、郵局 ' + cp + ';會新增一筆調整紀錄:黑貓 ' + (dk > 0 ? '+' : '') + dk + '、郵局 ' + (dp > 0 ? '+' : '') + dp + ')')) return;
+  const cc = {}; if(dk) cc.kerry = dk; if(dp) cc.post = dp;
+  const ok = await savePickRecord('line', cc, 0, 0, 0, [], null);
   if(!ok){ alert('寫入失敗(網路或權限問題),數字沒有改。請稍後再試。'); return; }
   await loadCategoryTotals();
-  alert('已改好:黑貓 ' + (have - n) + ' 件、郵局 ' + (Number(categoryTotals.post || 0)) + ' 件。');
+  alert('已改好:黑貓 ' + Number(categoryTotals.kerry || 0) + ' 件、郵局 ' + Number(categoryTotals.post || 0) + ' 件。');
 }
 // 出貨核對用的物流分類:宅配(kerry)裡實際走郵局的,獨立算「郵局」,其他照原本的分類
 function countCatOf(its){ const c = (its && its[0] && its[0].shippingCategory) || 'kerry'; try{ if(c === 'kerry' && typeof orderCarrier === 'function' && orderCarrier(its) === 'post') return 'post'; }catch(e){} return c; }
