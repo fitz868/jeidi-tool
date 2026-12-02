@@ -2203,7 +2203,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261202-105'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261202-106'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -6275,7 +6275,7 @@ async function readPostReceiptPdf(file){
 // 比對規則:(1) 執據上有「銷貨單編號」(新格式,只印前 16 碼)→ 直接對回回填範本裡以它開頭的那一張訂單(只有一張才算);(2) 沒有編號(ezPost 格式)→ 用「姓名 + (重量或地區其中一個)」對回匯出時記下的訂單。
 // 同一筆只用一次,分數高的優先(重量 2 分、地區 1 分)。回傳的 matches 裡 oid 是對到的完整訂單編號。
 function matchPostReceipt(pdfRows, sent, channel, tplIds){
-  const used = new Set(), usedOid = new Set(), matches = [], unmatched = [], ids = (tplIds || []).filter(Boolean);
+  const used = new Set(), usedOid = new Set(), matches = [], unmatched = [], ids = Array.from(new Set((tplIds || []).filter(Boolean)));   // 同一張訂單在範本裡可能有好幾列(多個商品),只算一次,不然會當成「有兩張」而對不上
   pdfRows.forEach(p => {
     if(p.oid16){
       const hit = ids.filter(id => String(id).startsWith(p.oid16) && !usedOid.has(id));
