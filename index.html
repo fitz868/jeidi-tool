@@ -2204,7 +2204,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261207-112'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261207-113'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -9132,6 +9132,7 @@ const WT_FIXED_PAIR_G = 212;
 function fixedParcelWeight(name){   // 回傳這個品項(含外包裝)的固定總重,沒有就 null
   const t = String(name || '').normalize('NFKC');
   if(WT_FIXED_BOX_NAMES.some(k => t.includes(k))) return WT_FIXED_BOX_G;
+  if(/禮品袋.*居家噴霧.*亞麻袋/.test(t)) return 310;   // 禮品袋_居家噴霧+亞麻袋:310 g,超過 300 g,走黑貓
   const dec = weightDecompose(t); if(!dec || dec.length !== 2) return null;
   const m = {}; dec.forEach(p => { m[p.key] = p.qty; });
   if(m['卡片'] === 1 && (m['居家噴霧'] === 1 || m['空間噴霧'] === 1 || m['蠟燭(小)'] === 1)) return WT_FIXED_PAIR_G;
