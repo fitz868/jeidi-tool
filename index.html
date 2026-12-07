@@ -2205,7 +2205,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261207-117'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261207-118'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -8350,6 +8350,7 @@ function renderTodayFixBox(){
   let h = '';
   if(n > 0 && diff > 0 && ck > 0) h += '<div style="margin-top:8px;">今天的郵局執據有 <b>' + n + '</b> 筆,出貨進度只算了 <b>' + cp + '</b> 筆。<br><button type="button" class="lf-btn" onclick="fixTodayPostFromReceipt()">一鍵補成郵局 ' + n + ' 件</button></div>';
   h += '<div style="margin-top:6px;"><a href="#" onclick="moveTodayToPost();return false;" style="font-size:12px;color:var(--ink-soft);">數字不對?手動改黑貓/郵局件數</a></div>';
+  h += '<div style="margin-top:6px;font-size:11px;color:var(--ink-soft);">程式版本 ' + APP_VERSION + '</div>';
   e.innerHTML = h;
 }
 async function fixTodayPostFromReceipt(){
