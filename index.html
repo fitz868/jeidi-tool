@@ -2205,7 +2205,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261207-116'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261207-117'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -9861,7 +9861,15 @@ async function downloadPostFeeSheet(mode){
   const showNote = (h, bad) => { if(!note) return; note.innerHTML = h; note.style.display = 'block'; note.style.borderColor = bad ? 'var(--warn)' : ''; };
   // 資料來源:剛放進來的「大宗執據」(件數、郵資、日期跟軟體一樣)優先;沒放才依運費表估算
   const rc = postReceiptLoad().slice(-1)[0];
-  const useReceipt = !!rc && Date.now() - rc.t < 12 * 3600 * 1000 && rc.rows.length > 0 && rc.rows.every(r => r.fee > 0 && r.g > 0);
+  // 新版執據沒印重量和郵資:重量改用「匯出郵局檔時記下的重量」(依掛號對到的訂單、或姓名+電話),再用運費表算郵資
+  const sentAll = postSentLoad(), rowW = r => {
+    if(r.g > 0) return r.g;
+    const x = sentAll.find(z => r.oid && String(z.oid) === String(r.oid)) || sentAll.find(z => z.name === r.name && String(z.phone || '').replace(/\D/g, '').replace(/^886/, '0') === String(r.phone || '').replace(/\D/g, '') && z.g > 0);
+    return x && x.g > 0 ? x.g : 0;
+  };
+  const rcFresh = !!rc && Date.now() - rc.t < 12 * 3600 * 1000 && rc.rows.length > 0;
+  if(rcFresh) rc.rows.forEach(r => { if(!(r.g > 0)){ const w = rowW(r); if(w > 0){ r.g = w; } } if(r.g > 0 && !(r.fee > 0)){ const f = postFeeNormal(Math.ceil(r.g)); if(f) r.fee = f; } });
+  const useReceipt = rcFresh && rc.rows.every(r => r.fee > 0 && r.g > 0);
   const tiers = {}; let heldN = 0, dateText = postShipMinguo(), sender = POST_FEE_SENDER, contract = POST_FIX.contract, typeText = POST_FEE_TYPE;
   if(useReceipt){
     rc.rows.forEach(r => { const lab = feeTierLabel(r.g), k = r.fee + '|' + lab; (tiers[k] = tiers[k] || {fee: r.fee, label: lab, n: 0}).n++; });
