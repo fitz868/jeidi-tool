@@ -2206,7 +2206,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261207-120'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261207-121'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -8324,22 +8324,39 @@ function toggleTomorrow(idx){
   else if(!on) currentBatchConfirmed = false;
   updatePickProgress(); filterPickList(); saveState();
 }
-// 把今天已確認的「黑貓、郵局」件數直接設成指定的數字:算出跟目前的差,補一筆「調整紀錄」(不動原本的紀錄),按幾次結果都一樣
+// 校正今天的出貨進度:所有物流欄位一次改。「改成」的預設值 = 今天實際確認過的訂單(依訂單歷史,同一張只算一次;宅配裡有匯出郵局檔的算郵局)。
+// 存檔 = 新增一筆「調整紀錄」(各欄位差額),不動原本的紀錄,按幾次結果都一樣
 async function moveTodayToPost(){
-  const ck = Number(categoryTotals.kerry || 0), cp = Number(categoryTotals.post || 0);
-  const rn = todayReceiptRows(), defP = rn > cp ? rn : cp, defK = rn > cp ? Math.max(0, ck - (rn - cp)) : ck;
-  const a = prompt('今天目前:黑貓 ' + ck + ' 件、郵局 ' + cp + ' 件。\n黑貓要改成幾件?' + (rn > cp ? '\n(今天的執據有 ' + rn + ' 筆郵局,已幫你填好)' : ''), String(defK)); if(a === null) return;
-  const b = prompt('郵局要改成幾件?', String(defP)); if(b === null) return;
-  const tk = parseInt(String(a).trim(), 10), tp = parseInt(String(b).trim(), 10);
-  if(!isFinite(tk) || !isFinite(tp) || tk < 0 || tp < 0){ alert('請輸入 0 以上的數字。'); return; }
-  const dk = tk - ck, dp = tp - cp;
-  if(dk === 0 && dp === 0){ alert('目前就是黑貓 ' + ck + ' 件、郵局 ' + cp + ' 件,不用改。'); return; }
-  if(!confirm('要把今天改成:黑貓 ' + tk + ' 件、郵局 ' + tp + ' 件嗎?\n(目前黑貓 ' + ck + '、郵局 ' + cp + ';會新增一筆調整紀錄:黑貓 ' + (dk > 0 ? '+' : '') + dk + '、郵局 ' + (dp > 0 ? '+' : '') + dp + ')')) return;
-  const cc = {}; if(dk) cc.kerry = dk; if(dp) cc.post = dp;
+  let truth = null, note = '';
+  try{
+    await waitForFirebase();
+    const {db, collection, query, where, getDocs} = window.__fb, today = ymd(new Date());
+    const snap = await getDocs(query(collection(db, ORDER_HISTORY_COLLECTION), where('date', '==', today)));
+    const seen = new Set(), sent = new Set(postSentLoad().map(x => String(x.oid))); truth = {};
+    snap.forEach(d => { const x = d.data(), key = (x.channel || '') + ':' + (x.orderId || ''); if(!x.orderId || seen.has(key)) return; seen.add(key);
+      let c = x.shippingCategory || 'kerry'; if(c === 'kerry' && sent.has(String(x.orderId))) c = 'post'; truth[c] = (truth[c] || 0) + 1; });
+    const rn = todayReceiptRows(), tp = truth.post || 0;
+    if(rn > tp){ truth.kerry = Math.max(0, (truth.kerry || 0) - (rn - tp)); truth.post = rn; }   // 這台電腦沒記到匯出紀錄時,用今天放的執據筆數
+    note = '「改成」已依今天實際確認過的訂單(同一張只算一次)預先填好,確認沒問題再按「改好」。';
+  }catch(e){ truth = null; note = '讀不到今天的訂單紀錄,下面先填目前的數字,請自己改成正確的。'; }
+  const old = document.getElementById('todayFixModal'); if(old) old.remove();
+  const rows = CATEGORY_TOTAL_KEYS.map(k => { const cur = Number(categoryTotals[k] || 0), v = truth ? (truth[k] || 0) : cur;
+    return '<tr><td style="padding:4px 8px;">' + SHIP_CATEGORY_LABEL[k] + '</td><td style="padding:4px 8px;text-align:right;">' + cur + '</td><td style="padding:4px 8px;"><input type="number" min="0" data-k="' + k + '" data-cur="' + cur + '" value="' + v + '" style="width:80px;padding:4px;"></td></tr>'; }).join('');
+  const m = document.createElement('div'); m.id = 'todayFixModal';
+  m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
+  m.innerHTML = '<div style="background:var(--card,#fff);color:var(--ink,#222);border-radius:12px;padding:18px;max-width:420px;width:100%;max-height:90vh;overflow:auto;"><div style="font-weight:700;font-size:16px;margin-bottom:6px;">改今天的出貨進度</div><div style="font-size:12px;margin-bottom:8px;">' + note + '</div><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr><th style="text-align:left;padding:4px 8px;">物流</th><th style="text-align:right;padding:4px 8px;">目前</th><th style="text-align:left;padding:4px 8px;">改成</th></tr></thead><tbody>' + rows + '</tbody></table><div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;"><button type="button" class="lf-btn" onclick="document.getElementById(\'todayFixModal\').remove()">取消</button><button type="button" class="lf-btn" id="todayFixSave" onclick="todayFixSave()">改好</button></div></div>';
+  document.body.appendChild(m);
+}
+async function todayFixSave(){
+  const inputs = Array.from(document.querySelectorAll('#todayFixModal input[data-k]')), cc = {};
+  inputs.forEach(i => { const t = parseInt(i.value, 10), cur = Number(i.dataset.cur); if(isFinite(t) && t >= 0 && t !== cur) cc[i.dataset.k] = t - cur; });
+  if(!Object.keys(cc).length){ alert('數字都沒有變,不用改。'); document.getElementById('todayFixModal').remove(); return; }
+  const btn = document.getElementById('todayFixSave'); if(btn){ btn.disabled = true; btn.textContent = '寫入中…'; }
   const ok = await savePickRecord('line', cc, 0, 0, 0, [], null);
-  if(!ok){ alert('寫入失敗(網路或權限問題),數字沒有改。請稍後再試。'); return; }
+  if(!ok){ alert('寫入失敗(網路或權限問題),數字沒有改。請稍後再試。'); if(btn){ btn.disabled = false; btn.textContent = '改好'; } return; }
+  document.getElementById('todayFixModal').remove();
   await loadCategoryTotals(); try{ await loadPage3Report(); }catch(e){}
-  alert('已改好:黑貓 ' + Number(categoryTotals.kerry || 0) + ' 件、郵局 ' + Number(categoryTotals.post || 0) + ' 件。');
+  alert('已改好。');
 }
 // 今天放過的郵局執據有幾筆(只記在這台電腦)
 function todayReceiptRows(){
