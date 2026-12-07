@@ -2204,7 +2204,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261207-114'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261207-115'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -8338,7 +8338,16 @@ async function moveTodayToPost(){
   alert('已改好:黑貓 ' + Number(categoryTotals.kerry || 0) + ' 件、郵局 ' + Number(categoryTotals.post || 0) + ' 件。');
 }
 // 出貨核對用的物流分類:宅配(kerry)裡實際走郵局的,獨立算「郵局」,其他照原本的分類
-function countCatOf(its){ const c = (its && its[0] && its[0].shippingCategory) || 'kerry'; try{ if(c === 'kerry' && typeof orderCarrier === 'function' && orderCarrier(its) === 'post') return 'post'; }catch(e){} return c; }
+function countCatOf(its){
+  const c = (its && its[0] && its[0].shippingCategory) || 'kerry';
+  if(c !== 'kerry') return c;
+  try{
+    if(typeof orderCarrier === 'function' && orderCarrier(its) === 'post') return 'post';
+    // 保險:這張訂單「匯出過郵局檔」(這台電腦有記)、而且沒有手動改成黑貓 → 也算郵局(避免確認當下因為切換通路或重量資料還沒載入,被誤算成黑貓)
+    if(!its[0].carrier && typeof postSentLoad === 'function'){ const id = String(its[0].orderId || ''); if(id && postSentLoad().some(x => String(x.oid) === id)) return 'post'; }
+  }catch(e){}
+  return c;
+}
 // 目前這個通路的批次:今天要出的各物流有幾張、標了明天出貨的各物流有幾張(同步到雲端,出貨核對頁用)
 function computePlanCounts(){
   const plan = {}, tomorrowPlan = {}; let tomorrow = 0;
@@ -8720,6 +8729,14 @@ let channelProgress = {line:null, shop:null, shopee:null};
 // 把「已勾選檢完」的卡片記錄起來:算進出貨核對、存進訂單歷史、更新「揀貨未完成」追蹤,並記住這些訂單已經確認過。
 // 按「確認完成揀貨」、以及匯入新批次時順便處理上一批沒按確認的,都走這裡,數字才會一致。
 // 回傳 {doneOrderIds, saved}:saved 是 Promise,資料庫都寫入成功才會是 true
+// 今天已經算進「出貨進度」的訂單(只記在這台電腦):同一張訂單重複匯入、重複確認時,不會再多算一次。回傳 true = 之前算過了
+function countedTodayMark(ch, oid){
+  try{
+    const k = 'jeidi_counted_v1', today = ymd(new Date()); let o = JSON.parse(localStorage.getItem(k) || '{}'); if(!o || o.date !== today) o = {date: today, ids: {}};
+    const key = ch + ':' + String(oid || ''); if(!oid) return false;
+    if(o.ids[key]) return true; o.ids[key] = 1; localStorage.setItem(k, JSON.stringify(o)); return false;
+  }catch(e){ return false; }
+}
 function recordDoneCards(doneCards){
   const skuTotals = {};
   const categoryCounts = {};
@@ -8732,7 +8749,7 @@ function recordDoneCards(doneCards){
     if(its.length > 0){
       doneOrderIds.add(its[0].orderId);
       const cat = countCatOf(its);
-      categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+      if(!countedTodayMark(currentChannel, its[0].orderId)) categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
       historyRecords.push({
         orderId: its[0].orderId,
         name: its[0].name,
