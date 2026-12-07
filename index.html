@@ -2206,7 +2206,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261207-119'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261207-120'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -8801,7 +8801,7 @@ function recordDoneCards(doneCards){
   const perOrder = {};
   doneCards.forEach(card => {
     const its = pickOrderGroups[parseInt(card.id.replace('pick-card-',''), 10)] || [];
-    if(its.length > 0) perOrder[its[0].orderId] = {cat: its[0].shippingCategory || 'kerry', ship: shipDateFor(orderIsKerry(its), orderIsTomorrow(its)), items: its.map(it => ({sku: it.sku, name: it.displayName || it.itemName, qty: it.qty}))};
+    if(its.length > 0) perOrder[its[0].orderId] = {cat: countCatOf(its), ship: shipDateFor(orderIsKerry(its), orderIsTomorrow(its)), items: its.map(it => ({sku: it.sku, name: it.displayName || it.itemName, qty: it.qty}))};
   });
   const todayStr = ymd(new Date()), ahead = {};   // 算在之後某一天出貨的(日期 → 張數)
   Object.keys(perOrder).forEach(id => { const d = perOrder[id].ship; if(d > todayStr) ahead[d] = (ahead[d] || 0) + 1; });
