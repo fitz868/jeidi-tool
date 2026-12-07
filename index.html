@@ -2204,7 +2204,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261207-113'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261207-114'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -6292,6 +6292,7 @@ async function readPostReceiptPdf(file){
 // 同一筆只用一次,分數高的優先(重量 2 分、地區 1 分)。回傳的 matches 裡 oid 是對到的完整訂單編號。
 function matchPostReceipt(pdfRows, sent, channel, tplIds){
   const used = new Set(), usedOid = new Set(), matches = [], unmatched = [], ids = Array.from(new Set((tplIds || []).filter(Boolean)));   // 同一張訂單在範本裡可能有好幾列(多個商品),只算一次,不然會當成「有兩張」而對不上
+  const idSet = new Set(ids.map(String));
   pdfRows.forEach(p => {
     if(p.oid16){
       const hit = ids.filter(id => String(id).startsWith(p.oid16) && !usedOid.has(id));
@@ -6308,7 +6309,8 @@ function matchPostReceipt(pdfRows, sent, channel, tplIds){
       const pd = String(p.phone || '').replace(/\D/g, ''), xd = String(x.phone || '').replace(/\D/g, '').replace(/^886/, '0');
       const score = (p.g && x.g === p.g ? 2 : 0) + (rg && postRegionKey(x.addr).includes(rg) ? 1 : 0) + (pd && xd && pd === xd ? 3 : 0)
         + (p.addr && postRegionKey(x.addr).replace(/\d+樓.*$/, '').slice(0, 10) === postRegionKey(p.addr).replace(/\d+樓.*$/, '').slice(0, 10) ? 1 : 0);
-      if(score > bestScore){ best = i; bestScore = score; }
+      const sc2 = score > 0 ? score + (idSet.has(String(x.oid)) ? 0.5 : 0) : 0;   // 同名同電話的舊訂單(別批)跟這批的訂單分數一樣時,優先配這批的
+      if(sc2 > bestScore){ best = i; bestScore = sc2; }
     });
     if(best >= 0 && !usedOid.has(sent[best].oid)){ used.add(best); usedOid.add(sent[best].oid); matches.push({p, oid: sent[best].oid, s: sent[best]}); } else unmatched.push(p);
   });
