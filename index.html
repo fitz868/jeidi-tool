@@ -1411,6 +1411,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
     <div class="dash-sec">今日物流件數</div>
     <div id="d-statRow"></div>
     <div class="dash-note" id="d-note"></div>
+    <div class="dash-note" id="d-fix"></div>
   </aside>
 
   <div class="top-boxes no-print">
@@ -2204,7 +2205,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261207-115'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261207-116'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -6546,6 +6547,7 @@ function renderCategoryPanel(){
   });
   const dsr = document.getElementById('d-statRow'); if(dsr) dsr.innerHTML = dashParts.join('');   // 左邊的儀錶板
   const dnote = document.getElementById('d-note'); if(dnote){ const wd = new Date().getDay(); dnote.textContent = (wd === 0 || wd === 6) ? '📦 今天是週末,黑貓不來收,包好的會等週一一起收。' : ''; }
+  renderTodayFixBox();
   const dd = document.getElementById('d-date'); if(dd){ const t = new Date(); dd.textContent = (t.getMonth() + 1) + '/' + t.getDate() + '(' + '日一二三四五六'[t.getDay()] + ')'; }
   const badge = document.getElementById('progressBoxCount');   // 那一列收起來時,標題旁邊的摘要
   if(badge){
@@ -8336,6 +8338,27 @@ async function moveTodayToPost(){
   if(!ok){ alert('寫入失敗(網路或權限問題),數字沒有改。請稍後再試。'); return; }
   await loadCategoryTotals();
   alert('已改好:黑貓 ' + Number(categoryTotals.kerry || 0) + ' 件、郵局 ' + Number(categoryTotals.post || 0) + ' 件。');
+}
+// 今天放過的郵局執據有幾筆(只記在這台電腦)
+function todayReceiptRows(){
+  try{ const d0 = new Date(); d0.setHours(0, 0, 0, 0); return postReceiptLoad().filter(x => x.t >= d0.getTime()).reduce((a, x) => a + (x.rows ? x.rows.length : 0), 0); }catch(e){ return 0; }
+}
+// 儀表板上的「校正」:今天執據有 N 筆,但出貨進度的郵局比較少 → 一鍵補成 N(黑貓扣掉同樣的數量);另外永遠有一個「手動改數字」
+function renderTodayFixBox(){
+  const e = document.getElementById('d-fix'); if(!e) return;
+  const n = todayReceiptRows(), cp = Number(categoryTotals.post || 0), ck = Number(categoryTotals.kerry || 0), diff = n - cp;
+  let h = '';
+  if(n > 0 && diff > 0 && ck > 0) h += '<div style="margin-top:8px;">今天的郵局執據有 <b>' + n + '</b> 筆,出貨進度只算了 <b>' + cp + '</b> 筆。<br><button type="button" class="lf-btn" onclick="fixTodayPostFromReceipt()">一鍵補成郵局 ' + n + ' 件</button></div>';
+  h += '<div style="margin-top:6px;"><a href="#" onclick="moveTodayToPost();return false;" style="font-size:12px;color:var(--ink-soft);">數字不對?手動改黑貓/郵局件數</a></div>';
+  e.innerHTML = h;
+}
+async function fixTodayPostFromReceipt(){
+  const n = todayReceiptRows(), cp = Number(categoryTotals.post || 0), ck = Number(categoryTotals.kerry || 0), diff = Math.min(n - cp, ck);
+  if(diff <= 0){ alert('不用補。'); return; }
+  if(!confirm('把今天的黑貓 ' + diff + ' 件改成郵局嗎?\n改完:黑貓 ' + (ck - diff) + ' 件、郵局 ' + (cp + diff) + ' 件。')) return;
+  const ok = await savePickRecord('line', {kerry: -diff, post: diff}, 0, 0, 0, [], null);
+  if(!ok){ alert('寫入失敗(網路或權限問題),數字沒有改。請稍後再試。'); return; }
+  await loadCategoryTotals();
 }
 // 出貨核對用的物流分類:宅配(kerry)裡實際走郵局的,獨立算「郵局」,其他照原本的分類
 function countCatOf(its){
