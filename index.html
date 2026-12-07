@@ -1975,6 +1975,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
         <button class="rep-on" data-rd="category" onclick="setReportDim('category')">按物流</button>
         <button data-rd="channel" onclick="setReportDim('channel')">按通路</button>
         <button class="rep-reload" onclick="loadPage3Report()">重新讀取</button>
+        <button class="rep-reload" onclick="moveTodayToPost()" title="今天的黑貓/郵局件數不對時,直接改成正確的數字">改今天的黑貓/郵局件數</button>
       </div>
       <div class="rep-msg" id="p3-reportMsg"></div>
       <div id="p3-reportMonth"></div>
@@ -2205,7 +2206,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261207-118'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
+const APP_VERSION = '20261207-119'; // 每次更新程式碼時記得更新這個版本標記,才能讓自動偵測正常運作
 let workbookData = null;
 let parsedItems = [];
 let custItems = [];
@@ -8326,8 +8327,9 @@ function toggleTomorrow(idx){
 // 把今天已確認的「黑貓、郵局」件數直接設成指定的數字:算出跟目前的差,補一筆「調整紀錄」(不動原本的紀錄),按幾次結果都一樣
 async function moveTodayToPost(){
   const ck = Number(categoryTotals.kerry || 0), cp = Number(categoryTotals.post || 0);
-  const a = prompt('今天目前:黑貓 ' + ck + ' 件、郵局 ' + cp + ' 件。\n黑貓要改成幾件?', '14'); if(a === null) return;
-  const b = prompt('郵局要改成幾件?', '35'); if(b === null) return;
+  const rn = todayReceiptRows(), defP = rn > cp ? rn : cp, defK = rn > cp ? Math.max(0, ck - (rn - cp)) : ck;
+  const a = prompt('今天目前:黑貓 ' + ck + ' 件、郵局 ' + cp + ' 件。\n黑貓要改成幾件?' + (rn > cp ? '\n(今天的執據有 ' + rn + ' 筆郵局,已幫你填好)' : ''), String(defK)); if(a === null) return;
+  const b = prompt('郵局要改成幾件?', String(defP)); if(b === null) return;
   const tk = parseInt(String(a).trim(), 10), tp = parseInt(String(b).trim(), 10);
   if(!isFinite(tk) || !isFinite(tp) || tk < 0 || tp < 0){ alert('請輸入 0 以上的數字。'); return; }
   const dk = tk - ck, dp = tp - cp;
@@ -8336,7 +8338,7 @@ async function moveTodayToPost(){
   const cc = {}; if(dk) cc.kerry = dk; if(dp) cc.post = dp;
   const ok = await savePickRecord('line', cc, 0, 0, 0, [], null);
   if(!ok){ alert('寫入失敗(網路或權限問題),數字沒有改。請稍後再試。'); return; }
-  await loadCategoryTotals();
+  await loadCategoryTotals(); try{ await loadPage3Report(); }catch(e){}
   alert('已改好:黑貓 ' + Number(categoryTotals.kerry || 0) + ' 件、郵局 ' + Number(categoryTotals.post || 0) + ' 件。');
 }
 // 今天放過的郵局執據有幾筆(只記在這台電腦)
