@@ -1132,6 +1132,14 @@
     body.print-missing-mode{background:#fff !important;margin:0 !important;}
     body.print-missing-mode .shell{padding:0 !important;margin:0 !important;max-width:none !important;}
     body.print-missing-mode #printMissingArea{display:block !important;padding:2mm 3mm;color:#000;line-height:1.25;}
+    body.print-label-mode .shell > *:not(#printMissingArea){display:none !important;}
+    body.print-label-mode{background:#fff !important;margin:0 !important;}
+    body.print-label-mode #verBadge, body.print-missing-mode #verBadge{display:none !important;}
+    body.print-label-mode .shell{padding:0 !important;margin:0 !important;max-width:none !important;}
+    body.print-label-mode #printMissingArea{display:block !important;padding:0;margin:0;}
+    body.print-label-mode #printMissingArea .mlab-page{page-break-after:always;break-after:page;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+    body.print-label-mode #printMissingArea .mlab-page:last-child{page-break-after:auto;break-after:auto;}
+    body.print-label-mode #printMissingArea .mlab-page img{display:block;}
     .pl-head{font-size:13px;font-weight:700;line-height:1.3;}
     .pl-sub{font-size:11px;padding-bottom:2px;border-bottom:1px solid #000;}
     .pl-sec{font-size:11px;font-weight:700;margin-top:5px;padding-bottom:1px;border-bottom:1px solid #000;}
@@ -1549,6 +1557,16 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
   <div class="ecan-box no-print" id="ecanBox" style="display:none;">
     <div class="ecan-head"><b>🚚 宅配通派車(MOMO)</b><a class="ecan-link" href="https://www.e-can.com.tw/" target="_blank" rel="noopener">打開宅配通官網 ↗</a><button type="button" class="ghost ecan-copy" onclick="ecanCopy(this)">複製 028397</button></div>
     <ol class="ecan-steps"><li>點右下角「客服」→「契客專區」→「派車取件」</li><li>「契約客戶」→「合作廠商」→ 合作夥伴選 <b>富邦甲配</b></li><li>店家編號貼上 <b>028397</b>,輸入驗證碼,按「確認」</li></ol>
+    <div class="mlab-box" style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line,#ccc);">
+      <div><b>🏷 超商標籤轉熱感列印(MOMO 全家、7-11)</b></div>
+      <div style="font-size:12px;color:var(--ink-soft);margin:4px 0;">選 MOMO 下載的「超商列印標籤」PDF(可以一次選好幾個,有密碼會問一次、之後記住),系統會自動把每張標籤切出來,縮成熱感紙的大小,再按列印。</div>
+      <div class="lf-actrow" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+        紙張:<select id="mlabSize" onchange="try{localStorage.setItem('jeidi_mlab_size_v1',this.value)}catch(e){}"><option value="100x150">100 × 150 mm</option><option value="80x120">80 × 120 mm</option><option value="76x130">76 × 130 mm</option><option value="60x100">60 × 100 mm</option><option value="80x0">80 mm 寬(連續紙,高度依標籤)</option><option value="58x0">58 mm 寬(連續紙,高度依標籤)</option></select>
+        <button type="button" class="lf-btn" onclick="document.getElementById('mlabFile').click()">選標籤 PDF 並列印</button>
+        <input type="file" id="mlabFile" accept=".pdf,application/pdf" multiple style="display:none;" onchange="momoLabelPrint(Array.from(this.files)); this.value='';">
+      </div>
+      <div id="mlabNote" style="font-size:12px;margin-top:4px;"></div>
+    </div>
   </div>
 
   <div class="channels no-print">
@@ -2206,7 +2224,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261207-121';
+const APP_VERSION = '20261208-125';
 // 右上角固定顯示目前的程式版本號,一眼看得出是新的還是舊的
 (function(){ function show(){ if(document.getElementById('verBadge')) return; const e = document.createElement('div'); e.id = 'verBadge'; e.textContent = '版本 ' + APP_VERSION;
   e.style.cssText = 'position:fixed;top:4px;right:8px;z-index:99990;font-size:11px;line-height:1;padding:3px 7px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;pointer-events:none;font-family:sans-serif;'; document.body.appendChild(e); }
@@ -4361,7 +4379,8 @@ function applyChannelUploadUI(ch){
     fileInputEl.multiple = true;
     shopeeSelector.style.display = 'block';
   }else if(ch === 'momo'){
-    desc.textContent = '從 MOMO 供應商後台下載「出貨中_已印單_訂單查詢-第三方物流」的 Excel 檔(.xls),拖進來或點擊選擇。這個檔案有密碼,第一次匯入會請您輸入,之後這台電腦會記住。MOMO 的宅配單是 MOMO 系統印的,這裡只負責檢貨。';
+    fileInputEl.multiple = true;
+    desc.textContent = '從 MOMO 供應商後台下載「出貨中_已印單_訂單查詢-第三方物流」(宅配通)和「訂單查詢-超商取貨」的 Excel 檔(.xls),可以一次選好幾個檔案(「超商列印標籤」只有標籤沒有品項,會自動略過),拖進來或點擊選擇。這個檔案有密碼,第一次匯入會請您輸入,之後這台電腦會記住。MOMO 的宅配單是 MOMO 系統印的,這裡只負責檢貨。';
     fileInputEl.accept = '.xls,.xlsx,.csv';
   }else{
     desc.textContent = '從 PINKOI 賣家後台下載今天的訂單檔,拖進來或點擊選擇。(欄位辨識為初次嘗試,如果卡住麻煩截圖錯誤訊息給我)';
@@ -6770,6 +6789,7 @@ fileInput.addEventListener('change', e=>{
 });
 
 let currentFile = null; // 單檔案通路(LINE/官網/PINKOI)用這個
+let momoFiles = []; // MOMO 一次選多個檔案(第三方物流宅配 + 超商取貨 + 超商標籤)
 let shopeeMultiFiles = []; // 蝦皮多檔案用這個:[{file, type, editing}, ...]
 
 // 蝦皮下載的裝箱單,檔名裡就有物流方式(例如「裝箱單_蝦皮店到店_-_隔日到貨_3.xlsx」),
@@ -6792,7 +6812,12 @@ function handleFiles(files){
     shopeeMultiFiles = files.map(f => ({file: f, type: guessShopeeTypeFromFilename(f.name), editing: false}));
     currentFile = null;
     renderShopeeMultiFileList();
+  }else if(currentChannel === 'momo' && files.length > 1){
+    momoFiles = files.slice(); currentFile = files[0];
+    document.getElementById('dz-filename').textContent = files.length + ' 個檔案已選擇:' + files.map(f => f.name.replace(/^[0-9a-f]{8}-/, '')).join('、');
+    document.getElementById('processBtn').disabled = false;
   }else{
+    momoFiles = [];
     handleFile(files[0]);
   }
 }
@@ -6846,7 +6871,7 @@ function handleFile(file){
 function resetAll(){
   setTimeout(updateLineFlow, 0);   // 重新開始:回到「第 1 步」
   currentFile = null;
-  shopeeMultiFiles = [];
+  shopeeMultiFiles = []; momoFiles = [];
   document.getElementById('shopeeMultiFileList').style.display = 'none';
   parsedItems = [];
   custItems = [];
@@ -6928,7 +6953,7 @@ function categorizeShipping(method){
   return 'kerry';
 }
 const SHIP_CATEGORY_LABEL = {kerry:'黑貓', post:'郵局', store:'超商(未分類)', sf:'順豐', next:'蝦皮隔日到貨', home:'蝦皮店到家宅配', shop2shop:'蝦皮店到店', family:'全家', seven:'7-11', hct:'新竹物流', intl:'跨境/國際配送', ecan:'宅配通'};
-const CATEGORY_TOTAL_KEYS = ['kerry','post','seven','family','next','home','shop2shop','hct','sf','intl','ecan'];
+const CATEGORY_TOTAL_KEYS = ['kerry','post','seven','family','store','next','home','shop2shop','hct','sf','intl','ecan'];
 
 // 官網(Shopify)匯出檔:同一張訂單會拆成好幾列,只有第一列有 Name/收件人等欄位,
 // 後面幾列是空的要沿用上面那列的值(表格合併儲存格匯出成CSV常見的樣子)
@@ -7127,7 +7152,18 @@ async function processFile(){
   }else if(currentChannel === 'shopee'){
     items = await readShopeeItems();
   }else if(currentChannel === 'momo'){
-    items = await readMomoItems();
+    items = [];
+    const list = momoFiles.length > 1 ? momoFiles : [currentFile], keepCur = currentFile; let skipped = [];
+    for(const f of list){
+      currentFile = f; momoLabelOnly = false;
+      const part = await readMomoItems();
+      if(!part){ currentFile = keepCur; return; }   // 讀不了就中止,錯誤訊息已經顯示過了
+      if(momoLabelOnly){ skipped.push(f.name.replace(/^[0-9a-f]{8}-/, '')); continue; }
+      items = items.concat(part);
+    }
+    currentFile = keepCur;
+    if(skipped.length) setTimeout(() => { try{ alert('這個檔案只有超商標籤、沒有品項,已略過:\n' + skipped.join('\n')); }catch(e){} }, 300);
+    if(items.length === 0){ showError(['選的檔案裡沒有找到可以檢貨的品項(「超商列印標籤」只有標籤)。請加上「訂單查詢-第三方物流」或「訂單查詢-超商取貨」。']); return; }
   }else{
     items = await readPinkoiItems();
   }
@@ -7452,8 +7488,87 @@ async function momoDecryptWithPrompt(buf){
   }
   showError(['密碼輸入錯誤太多次,請確認密碼後再試一次。']); return null;
 }
+// MOMO 超商取貨是全家還是 7-11:檔案裡沒有直接寫,只能從配送編號和門市代號的樣子推(依目前看過的樣本:全家 = 11 碼、0 開頭;7-11 = 8 碼)。看不出來就歸「超商(未分類)」
+function momoStoreBrand(track, store){
+  const t = String(track || '').replace(/\D/g, ''), code = (String(store || '').match(/(\d{5,6})\s*$/) || [])[1] || '';
+  if(/^0\d{10}$/.test(t)) return 'family';
+  if(/^\d{8}$/.test(t)) return 'seven';
+  if(code) return code.startsWith('0') ? 'family' : 'seven';
+  return 'store';
+}
+// ===== MOMO 超商標籤 → 熱感紙列印:用 pdf.js 讀 PDF(有密碼會問)、每頁渲染成圖、自動切出每一張標籤、縮到紙張大小後列印 =====
+(function(){ try{ const v = localStorage.getItem('jeidi_mlab_size_v1'); window.addEventListener('DOMContentLoaded', () => { const e = document.getElementById('mlabSize'); if(e && v) e.value = v; }); }catch(e){} })();
+async function mlabOpenPdf(file){
+  const lib = await loadPdfJs(), data = new Uint8Array(await file.arrayBuffer()); let pw = ''; try{ pw = localStorage.getItem(MOMO_PW_KEY) || ''; }catch(e){}
+  for(let tries = 0; tries < 4; tries++){
+    try{ const doc = await lib.getDocument({data: data.slice(), password: pw || undefined}).promise; if(pw){ try{ localStorage.setItem(MOMO_PW_KEY, pw); }catch(e){} } return doc; }
+    catch(err){
+      if(err && err.name === 'PasswordException'){
+        if(pw){ try{ localStorage.removeItem(MOMO_PW_KEY); }catch(e){} }
+        pw = window.prompt((pw ? '密碼不對,請再輸入一次' : '「' + file.name + '」有密碼,請輸入密碼') + '(只會記在這台電腦):') || '';
+        if(!pw) throw new Error('沒有輸入密碼,沒辦法讀取「' + file.name + '」');
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new Error('密碼輸入錯誤太多次');
+}
+// 在一張圖(畫布)裡找出每一張標籤:先去掉白邊,再依「很寬的空白帶」切成上下幾塊、每塊再切成左右幾塊
+function mlabFindBoxes(cv, dpi){
+  const w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data, dark = (x, y) => { const k = (y * w + x) * 4; return d[k + 3] > 0 && (d[k] + d[k + 1] + d[k + 2]) < 720; };
+  const gapPx = Math.round(dpi / 25.4 * 5);   // 5mm 以上的空白才算兩張標籤的分隔
+  function split(x0, y0, x1, y1, horiz){
+    const len = horiz ? y1 - y0 : x1 - x0, other = horiz ? x1 - x0 : y1 - y0, has = new Array(len).fill(false);
+    for(let a = 0; a < len; a++){ for(let b = 0; b < other; b += 2){ if(horiz ? dark(x0 + b, y0 + a) : dark(x0 + a, y0 + b)){ has[a] = true; break; } } }
+    const segs = []; let st = -1, gap = 0;
+    for(let a = 0; a < len; a++){ if(has[a]){ if(st < 0) st = a; gap = 0; } else if(st >= 0){ gap++; if(gap >= gapPx){ segs.push([st, a - gap + 1]); st = -1; gap = 0; } } }
+    if(st >= 0) segs.push([st, len - gap]);
+    return segs.map(([a, b]) => horiz ? [x0, y0 + a, x1, y0 + b] : [x0 + a, y0, x0 + b, y1]);
+  }
+  const out = [];
+  split(0, 0, w, h, true).forEach(r1 => split(r1[0], r1[1], r1[2], r1[3], false).forEach(r2 => split(r2[0], r2[1], r2[2], r2[3], true).forEach(r3 => out.push(r3))));
+  const minPx = Math.round(dpi / 25.4 * 15);   // 小於 15mm 的是雜點,不要
+  return out.filter(r => r[2] - r[0] >= minPx && r[3] - r[1] >= minPx);
+}
+async function momoLabelPrint(files){
+  const note = document.getElementById('mlabNote'), say = (h, bad) => { if(note){ note.innerHTML = h; note.style.color = bad ? 'var(--warn)' : ''; } };
+  if(!files || !files.length) return;
+  try{
+    say('⏳ 讀取標籤中…');
+    const sizeVal = (document.getElementById('mlabSize') || {}).value || '100x150', [pw, ph] = sizeVal.split('x').map(Number), DPI = 300, imgs = [];
+    for(const f of files){
+      const doc = await mlabOpenPdf(f);
+      for(let i = 1; i <= doc.numPages; i++){
+        const pg = await doc.getPage(i), vp = pg.getViewport({scale: DPI / 72}), cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+        const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); await pg.render({canvasContext: g, viewport: vp}).promise;
+        const pad = Math.round(DPI / 25.4 * 1);   // 切出來的標籤四邊多留 1mm
+        mlabFindBoxes(cv, DPI).forEach(([x0, y0, x1, y1]) => {
+          x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(cv.width, x1 + pad); y1 = Math.min(cv.height, y1 + pad);
+          const c2 = document.createElement('canvas'); c2.width = x1 - x0; c2.height = y1 - y0; c2.getContext('2d').drawImage(cv, x0, y0, c2.width, c2.height, 0, 0, c2.width, c2.height);
+          imgs.push({url: c2.toDataURL('image/png'), w: c2.width, h: c2.height});
+        });
+      }
+    }
+    if(!imgs.length){ say('這個 PDF 裡沒有找到標籤(整頁是空白?)。', true); return; }
+    // 每張標籤一頁:固定尺寸的紙(100×150 這類)就等比例縮到放得下;連續紙(高度 0)寬度對齊、高度依標籤
+    const pages = imgs.map(im => {
+      let wmm = pw, hmm = ph; const ar = im.w / im.h;
+      if(!ph){ hmm = pw / ar; } else { if(pw / ph > ar){ wmm = ph * ar; } else { hmm = pw / ar; } }
+      return '<div class="mlab-page" style="width:' + pw + 'mm;height:' + (ph ? ph : hmm.toFixed(1)) + 'mm;"><img src="' + im.url + '" style="width:' + wmm.toFixed(1) + 'mm;height:' + hmm.toFixed(1) + 'mm;"></div>';
+    }).join('');
+    document.getElementById('printMissingArea').innerHTML = pages;
+    let st = document.getElementById('printPageStyle'); if(!st){ st = document.createElement('style'); st.id = 'printPageStyle'; document.head.appendChild(st); }
+    st.textContent = '@page{margin:0;size:' + pw + 'mm ' + (ph ? ph + 'mm' : 'auto') + ';}';
+    say('✓ 找到 ' + imgs.length + ' 張標籤,紙張 ' + pw + ' × ' + (ph || '自動') + ' mm。印表機選熱感機,縮放選「100%」、邊界「無」。');
+    document.body.classList.add('print-label-mode');
+    const done = () => { document.body.classList.remove('print-label-mode'); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done); setTimeout(() => window.print(), 100);
+  }catch(err){ say('<b>標籤處理失敗:</b>' + escapeHtml(err.message || String(err)), true); }
+}
+let momoLabelOnly = false;
 async function readMomoItems(){
-  let rows = null;
+  let rows = null; momoLabelOnly = false;
   try{
     const buf = new Uint8Array(await readArrayBuffer(currentFile));
     let wb = null;
@@ -7473,6 +7588,8 @@ async function readMomoItems(){
   const headers = rows[0].map(norm), at = name => headers.indexOf(norm(name));
   const oI = at('訂單編號'), shI = at('出貨單號'), trI = at('配送編號'), skuI = at('原廠編號'), pnI = at('品號'), nmI = at('品名'), spI = at('單品詳細'), qI = at('數量'),
         rcI = at('收件人姓名'), dtI = at('預計出貨日'), bxI = at('併箱編號'), tyI = at('訂單類別'), nteI = at('宅單備註'), msgI = at('配送訊息');
+  if(at('提貨人') !== -1 && at('品名') === -1 && at('數量') === -1){ momoLabelOnly = true; return []; }   // 超商列印標籤:只有標籤、沒有品項
+  const stI = at('取貨門市');   // 有「取貨門市」欄 = 超商取貨檔
   const missing = [];
   if(oI === -1) missing.push('訂單編號'); if(nmI === -1) missing.push('品名'); if(qI === -1) missing.push('數量'); if(skuI === -1 && pnI === -1) missing.push('原廠編號(或品號)');
   if(missing.length){
@@ -7491,15 +7608,16 @@ async function readMomoItems(){
     const notes = [];
     const note1 = val(r, nteI), note2 = val(r, msgI), ty = val(r, tyI), box = val(r, bxI);
     if(note1) notes.push('宅單備註:' + note1); if(note2) notes.push(note2); if(ty && ty !== '一般訂單') notes.push('訂單類別:' + ty); if(box && box !== '0') notes.push('併箱編號:' + box);
+    if(stI !== -1 && val(r, stI)) notes.push('超商取貨:' + val(r, stI));
     if(notes.length) itemName += '【' + notes.join(';') + '】';
     return {
-      orderId: (sh && firstOrderOfShip[sh]) || orderNo,
+      orderId: stI !== -1 ? String(orderNo).split('-')[0] : ((sh && firstOrderOfShip[sh]) || orderNo),   // 超商取貨檔:同一張 MOMO 訂單(-001、-002…)合成一張檢貨卡
       name: val(r, rcI) || orderNo,
       phone: '', address: '', custText: '', hasCust: false,
       itemName: itemName, price: 0, qty: toNum(r[qI], 1), subtotal: 0,
       sku: val(r, skuI) || val(r, pnI),
       rawRow: r,
-      shippingCategory: 'ecan',   // 宅配通(MOMO 的宅配單是 MOMO 系統印的)
+      shippingCategory: stI !== -1 ? momoStoreBrand(val(r, trI), val(r, stI)) : 'ecan',   // 宅配通(MOMO 的宅配單是 MOMO 系統印的);超商取貨檔 → 超商
       momoOrderNo: orderNo, momoShipNo: sh, momoTrack: val(r, trI), momoShipDate: val(r, dtI)
     };
   });
