@@ -1746,7 +1746,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
           <div class="name">③ 特約郵件郵費單.pdf</div>
           <div class="hint" id="feeHint">有放執據就照執據填(件數、郵資跟軟體一樣);沒放就依運費表估算。印 4 份給郵局</div>
         </div>
-        <button class="ghost" onclick="downloadPostFeeSheet('open')">🖨 開啟列印</button><button class="ghost" id="feeDownloadBtn" onclick="downloadPostFeeSheet()">下載</button>
+        <button class="ghost" onclick="downloadPostFeeSheet('open')">🖨 開啟列印</button><button class="ghost" id="feeDownloadBtn" onclick="downloadPostFeeSheet()">下載</button><button class="ghost" onclick="feeStatsOpen()">📊 月統計</button>
       </div>
       <div class="gift-note no-print" id="postExportNote" style="display:none;"></div>
       <details class="wt-details no-print" id="postHelp"><summary>第一次用:「郵政託運單列印管理系統」怎麼匯入</summary><div style="font-size:13px;line-height:1.9;color:var(--ink-soft);padding:8px 2px;">
@@ -2224,7 +2224,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261208-125';
+const APP_VERSION = '20261209-126';
 // 右上角固定顯示目前的程式版本號,一眼看得出是新的還是舊的
 (function(){ function show(){ if(document.getElementById('verBadge')) return; const e = document.createElement('div'); e.id = 'verBadge'; e.textContent = '版本 ' + APP_VERSION;
   e.style.cssText = 'position:fixed;top:4px;right:8px;z-index:99990;font-size:11px;line-height:1;padding:3px 7px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;pointer-events:none;font-family:sans-serif;'; document.body.appendChild(e); }
@@ -9632,7 +9632,7 @@ function lfRenderStep4(){
     '<div class="lf-print"><div class="lf-pi"><b>📄 地址標籤</b>(' + lfPdf.nLabel + ' 張)<small>印在<b>標籤紙</b></small></div><button class="lf-act" onclick="lfOpenPdf(\'label\')">🖨 開啟列印</button><button class="lf-act ghost" onclick="lfDownloadPdf(\'label\')">⬇ 下載</button></div>' +
     '<div class="lf-print" style="flex-wrap:wrap;"><div class="lf-pi"><b>↔ 標籤位置微調</b><small>印出來歪了才用:右、下填正數,左、上填負數(單位 mm,例如 1 = 往右 1 毫米)</small></div><span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;">左右 <input type="number" step="0.5" id="lfShX" value="' + lfShiftGet().x + '" style="width:64px;"> 上下 <input type="number" step="0.5" id="lfShY" value="' + lfShiftGet().y + '" style="width:64px;"><button class="lf-act" onclick="lfShiftGo(\'open\')">🖨 開啟列印</button><button class="lf-act ghost" onclick="lfShiftGo(\'dl\')">⬇ 下載</button></span></div>' +
     '<div class="lf-print"><div class="lf-pi"><b>📄 大宗執據</b>(' + lfPdf.nReceipt + ' 筆)<small>A4 印 <b>2 份</b></small></div><button class="lf-act" onclick="lfOpenPdf(\'receipt\')">🖨 開啟列印</button><button class="lf-act ghost" onclick="lfDownloadPdf(\'receipt\')">⬇ 下載</button></div>' +
-    '<div class="lf-print"><div class="lf-pi"><b>📄 特約郵件郵費單</b><small>A4 印 <b>4 份</b>(下載 PDF 直接列印),件數和郵資照執據填</small></div><span style="display:inline-flex;gap:6px;align-items:center;">交寄日期 <input type="date" class="post-ship-date" id="lfFeeDate" value="' + postShipIso() + '" style="width:140px;" onchange="postShipSet(this.value)"></span><button class="lf-act" id="lfDlFeeOpen" onclick="downloadPostFeeSheet(\'open\')">🖨 開啟列印</button><button class="lf-act ghost" id="lfDlFee" onclick="downloadPostFeeSheet()">⬇ 下載</button></div>';
+    '<div class="lf-print"><div class="lf-pi"><b>📄 特約郵件郵費單</b><small>A4 印 <b>4 份</b>(下載 PDF 直接列印),件數和郵資照執據填</small></div><span style="display:inline-flex;gap:6px;align-items:center;">交寄日期 <input type="date" class="post-ship-date" id="lfFeeDate" value="' + postShipIso() + '" style="width:140px;" onchange="postShipSet(this.value)"></span><button class="lf-act" id="lfDlFeeOpen" onclick="downloadPostFeeSheet(\'open\')">🖨 開啟列印</button><button class="lf-act ghost" id="lfDlFee" onclick="downloadPostFeeSheet()">⬇ 下載</button><button class="lf-act ghost" onclick="feeStatsOpen()">📊 月統計</button></div>';
 }
 function lfOpenPdf(kind){ const u = lfPdf.urls[kind]; if(!u) return; window.open(u, '_blank'); const n = document.getElementById('lfNoteS4'); if(n){ n.innerHTML = '已在新分頁開啟。請在那個分頁按 <b>Ctrl + P</b> 列印(' + (kind === 'label' ? '放標籤紙' : 'A4 印 2 份') + ')。'; n.style.display = 'block'; n.style.borderColor = ''; } }
 function lfDownloadPdf(kind){ const u = lfPdf.urls[kind], f = lfPdf[kind]; if(!u || !f) return; const a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
@@ -9997,6 +9997,49 @@ function postShipSet(iso){
 function lfDateWarn(){ const want = postShipMinguo(); return (lfPdf.receiptDate && lfPdf.receiptDate !== want) ? '執據上的交寄日期是 ' + lfPdf.receiptDate + ',你選的交寄日期是 ' + want : ''; }
 function feeDateDefaultIso(){ return postShipIso(); }
 function feeDateFromInput(){ return postShipMinguo(); }
+
+// ===== 郵費單月統計:每次產生郵費單就記一筆(依交寄日期,同一天只留最新一筆);「月統計」可看每月件數、郵資,也能補登、刪除、下載 CSV =====
+const FEELOG_KEY = 'jeidi_post_feelog_v1';
+function feeLogLoad(){ try{ const o = JSON.parse(localStorage.getItem(FEELOG_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }catch(e){ return {}; } }
+function feeLogPut(o){ try{ localStorage.setItem(FEELOG_KEY, JSON.stringify(o)); return true; }catch(e){ return false; } }
+function feeLogSave(iso, lines, n, fee, src){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) || !(n > 0)) return;
+  const o = feeLogLoad(); o[iso] = {n: n, fee: fee, src: src || '', t: Date.now(), lines: (lines || []).map(l => ({label: l.label, fee: l.fee, n: l.n}))}; feeLogPut(o);
+}
+let feeStatsMonth = '';
+function feeStatsOpen(){ feeStatsMonth = feeStatsMonth || ymd(new Date()).slice(0, 7); feeStatsRender(); }
+function feeStatsShift(d){ const [y, m] = feeStatsMonth.split('-').map(Number), t = new Date(y, m - 1 + d, 1); feeStatsMonth = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); feeStatsRender(); }
+function feeStatsDel(iso){ if(!confirm('刪掉 ' + iso + ' 這筆紀錄?')) return; const o = feeLogLoad(); delete o[iso]; feeLogPut(o); feeStatsRender(); }
+function feeStatsAdd(){
+  const d = (document.getElementById('feeAddDate') || {}).value, n = parseInt((document.getElementById('feeAddN') || {}).value, 10), f = parseInt((document.getElementById('feeAddFee') || {}).value, 10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d || '') || !(n > 0) || !(f >= 0)){ alert('請填日期、件數、郵資總額。'); return; }
+  const o = feeLogLoad(); o[d] = {n: n, fee: f, src: 'manual', t: Date.now(), lines: []}; feeLogPut(o); feeStatsMonth = d.slice(0, 7); feeStatsRender();
+}
+function feeStatsCsv(){
+  const o = feeLogLoad(), days = Object.keys(o).filter(k => k.slice(0, 7) === feeStatsMonth).sort();
+  const rows = [['交寄日期', '件數', '郵資', '級距明細', '來源']].concat(days.map(k => [k, o[k].n, o[k].fee, (o[k].lines || []).map(l => l.label + '×' + l.n + '(' + l.fee + '元)').join(' / '), o[k].src === 'receipt' ? '照執據' : o[k].src === 'manual' ? '補登' : '運費表估算']));
+  const tn = days.reduce((a, k) => a + o[k].n, 0), tf = days.reduce((a, k) => a + o[k].fee, 0); rows.push(['合計', tn, tf, '', '']);
+  const csv = '﻿' + rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'})); a.download = '郵費月統計_' + feeStatsMonth + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function feeStatsRender(){
+  const o = feeLogLoad(), days = Object.keys(o).filter(k => k.slice(0, 7) === feeStatsMonth).sort(), tn = days.reduce((a, k) => a + o[k].n, 0), tf = days.reduce((a, k) => a + o[k].fee, 0);
+  const tier = {}; days.forEach(k => (o[k].lines || []).forEach(l => { const kk = l.fee + '|' + l.label; (tier[kk] = tier[kk] || {label: l.label, fee: l.fee, n: 0}).n += l.n; }));
+  const tierTxt = Object.values(tier).sort((a, b) => a.fee - b.fee).map(l => escapeHtml(l.label) + ' × ' + l.n + '(' + l.fee + ' 元)').join('、');
+  const td = 'padding:4px 8px;', old = document.getElementById('feeStatsModal'); if(old) old.remove();
+  const body = days.length ? days.map(k => '<tr><td style="' + td + '">' + k + '</td><td style="' + td + 'text-align:right;">' + o[k].n + '</td><td style="' + td + 'text-align:right;">' + o[k].fee + '</td><td style="' + td + 'font-size:12px;color:var(--ink-soft);">' + (o[k].src === 'receipt' ? '照執據' : o[k].src === 'manual' ? '補登' : '估算') + '</td><td style="' + td + '"><a href="#" onclick="feeStatsDel(\'' + k + '\');return false;" style="font-size:12px;">刪</a></td></tr>').join('') : '<tr><td colspan="5" style="padding:14px 8px;color:var(--ink-soft);">這個月還沒有紀錄。之後每次產生郵費單都會自動記一筆;以前的可以在下面補登。</td></tr>';
+  const m = document.createElement('div'); m.id = 'feeStatsModal'; m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
+  m.innerHTML = '<div style="background:var(--card,#fff);color:var(--ink,#222);border-radius:12px;padding:18px;max-width:520px;width:100%;max-height:90vh;overflow:auto;">'
+    + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><b style="font-size:16px;flex:1;">郵費單月統計</b><button class="ghost" onclick="feeStatsShift(-1)">◀</button><b>' + feeStatsMonth + '</b><button class="ghost" onclick="feeStatsShift(1)">▶</button></div>'
+    + '<div style="font-size:15px;margin-bottom:8px;">本月共 <b>' + tn + '</b> 件,郵資 <b>' + tf + '</b> 元' + (tn ? '(平均 ' + (tf / tn).toFixed(1) + ' 元/件)' : '') + '</div>'
+    + (tierTxt ? '<div style="font-size:12px;color:var(--ink-soft);margin-bottom:8px;">級距:' + tierTxt + '</div>' : '')
+    + '<table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr><th style="' + td + 'text-align:left;">交寄日期</th><th style="' + td + 'text-align:right;">件數</th><th style="' + td + 'text-align:right;">郵資</th><th></th><th></th></tr></thead><tbody>' + body + '</tbody></table>'
+    + '<div style="margin-top:12px;font-size:13px;"><b>補登一天</b>(以前的、或在別台電腦印的):<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;align-items:center;"><input type="date" id="feeAddDate" style="padding:4px;"><input type="number" id="feeAddN" min="1" placeholder="件數" style="width:70px;padding:4px;"><input type="number" id="feeAddFee" min="0" placeholder="郵資總額" style="width:90px;padding:4px;"><button class="ghost" onclick="feeStatsAdd()">補登</button></div></div>'
+    + '<div style="margin-top:8px;font-size:12px;color:var(--ink-soft);">紀錄存在這台電腦的瀏覽器裡(換電腦或清除瀏覽資料就沒有);同一天重印只留最新一筆。</div>'
+    + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><button class="ghost" onclick="feeStatsCsv()">⬇ 下載 CSV</button><button onclick="document.getElementById(\'feeStatsModal\').remove()">關閉</button></div></div>';
+  m.addEventListener('click', e => { if(e.target === m) m.remove(); });
+  document.body.appendChild(m);
+}
 async function downloadPostFeeSheet(mode){
   const win = mode === 'open' ? window.open('', '_blank') : null;   // 先開空白分頁(瀏覽器才不會擋),PDF 好了再放進去
   const note = flowEl('postExportNote', 'lfNoteS4');
@@ -10036,6 +10079,7 @@ async function downloadPostFeeSheet(mode){
     dateText = postShipMinguo();   // 一律用「交寄日期」那一格選的
     const bytes = await feeBuildPdf({sender, contract, dateText, typeText, lines, totalN, totalFee});
     const fname = '特約郵件郵費單_' + fmtDate() + '.pdf';
+    try{ feeLogSave(postShipIso(), lines, totalN, totalFee, useReceipt ? 'receipt' : 'estimate'); }catch(e){}
     if(win){ const u = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'})); win.location.href = u; setTimeout(() => URL.revokeObjectURL(u), 120000); }
     else postDownloadBytes(bytes, fname, 'application/pdf');
     const src = useReceipt ? '<b>照您放的執據填的</b>(' + rc.rows.length + ' 筆,執據日期 ' + escapeHtml(dateText) + '),件數和郵資跟軟體一樣' : '<span style="color:var(--warn);"><b>⚠ 沒有放執據,這份是依運費表估算的</b></span>;請先放執據 PDF(第 3 步)再下載,郵資才會跟軟體一樣';
