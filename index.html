@@ -2224,7 +2224,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261209-126';
+const APP_VERSION = '20261209-127';
 // 右上角固定顯示目前的程式版本號,一眼看得出是新的還是舊的
 (function(){ function show(){ if(document.getElementById('verBadge')) return; const e = document.createElement('div'); e.id = 'verBadge'; e.textContent = '版本 ' + APP_VERSION;
   e.style.cssText = 'position:fixed;top:4px;right:8px;z-index:99990;font-size:11px;line-height:1;padding:3px 7px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;pointer-events:none;font-family:sans-serif;'; document.body.appendChild(e); }
@@ -6269,7 +6269,7 @@ function parsePostReceiptNew1(items){
     const its = bands[k].sort((p, q) => q.y - p.y || p.x - q.x), texts = its.map(i => i.s.trim());
     const tm = texts.join(' ').match(/(\d{6})\s+(\d{6})\s+(\d{2})\s+(\d{5})\s+(\d)(?!\d)/); if(!tm) return;
     const r = {serial: a.s.trim(), tracking: tm[1] + tm[2] + tm[3] + tm[4] + tm[5], name: '', zip: '', region: '', g: 0, oid16: '', phone: '', fee: 0, content: ''};
-    const known = new Set();
+    const known = new Set(), hasZipIt = bands[k].some(i => /^\(\d{3}(?:\d{3})?\)$/.test(i.s.trim()));   // 新版執據(有獨立的「(郵遞區號)」)姓名不是這種寫法,地址裡的括號(例:室(管理室代收))不能當成姓名
     texts.forEach(t => {
       let m;
       if(/^\d{6} \d{6} \d{2} \d{5} \d$/.test(t)) known.add(t);
@@ -6277,7 +6277,7 @@ function parsePostReceiptNew1(items){
       else if((m = t.match(/^(\d+)\s*元$/))){ r.fee = Number(m[1]); known.add(t); }
       else if(/^\d{12,20}$/.test(t)){ r.oid16 = t; known.add(t); }
       else if(/^0\d{8,10}$/.test(t)){ r.phone = t; known.add(t); }
-      else if((m = t.match(/^(.+?)\(.*\)$/)) && !r.name){ r.name = m[1].trim(); known.add(t); }
+      else if(!hasZipIt && (m = t.match(/^(.+?)\(.*\)$/)) && !r.name){ r.name = m[1].trim(); known.add(t); }
       else if((m = t.match(/^(\d{3}(?:\d{3})?)\s+(\S.*)$/)) && !r.region){ r.zip = m[1]; r.region = m[2].trim(); known.add(t); }
     });
     const zipIt = bands[k].find(i => /^\(\d{3}(?:\d{3})?\)$/.test(i.s.trim()));   // 新版執據:「電話 姓名 (郵遞區號)地址」,沒有重量、郵資、銷貨單編號
