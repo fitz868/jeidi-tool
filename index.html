@@ -2234,7 +2234,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261210-129';
+const APP_VERSION = '20261210-131';
 // 右上角固定顯示目前的程式版本號,一眼看得出是新的還是舊的
 (function(){ function show(){ if(document.getElementById('verBadge')) return; const e = document.createElement('div'); e.id = 'verBadge'; e.textContent = '版本 ' + APP_VERSION;
   e.style.cssText = 'position:fixed;top:4px;right:8px;z-index:99990;font-size:11px;line-height:1;padding:3px 7px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;pointer-events:none;font-family:sans-serif;'; document.body.appendChild(e); }
@@ -4417,12 +4417,19 @@ function ecanCopy(btn){
   const fb = () => { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); }catch(e){} a.remove(); done(); };
   try{ navigator.clipboard.writeText(t).then(done, fb); }catch(e){ fb(); }
 }
-// 出貨順序列:LINE 黑貓 → 官網(宅配一律黑貓)→ 蝦皮 → LINE 郵局(隔天早上寄送);點一下就切到那個通路
-const SHIP_ORDER = [['LINE 黑貓', 'line', ''], ['官網', 'shop', '(宅配都是黑貓)'], ['蝦皮', 'shopee', ''], ['LINE 郵局', 'line', '(隔天早上寄送)']];
+// 出貨順序列:LINE 黑貓 → 官網 → 蝦皮 → 其他通路(Pinkoi、MOMO,不編號)→ LINE 郵局(隔天早上寄送);點一下就切到那個通路
+const SHIP_ORDER = [['LINE 黑貓', 'line', ''], ['官網', 'shop', ''], ['蝦皮', 'shopee', ''], ['其他通路', ['pinkoi', 'momo'], ''], ['LINE 郵局', 'line', '(隔天早上寄送)']];
 function renderShipOrderBar(){
   const bar = document.getElementById('shipOrderBar'); if(!bar) return;
   try{ document.body.classList.toggle('ch-shop', currentChannel === 'shop'); const eb = document.getElementById('ecanBox'); if(eb) eb.style.display = currentChannel === 'momo' ? 'block' : 'none'; }catch(e){}
-  bar.innerHTML = '<span class="so-t">出貨順序</span>' + SHIP_ORDER.map((x, i) => (i ? '<span class="so-a">→</span>' : '') + '<button type="button" class="so-s' + (x[1] === currentChannel ? ' on' : '') + '" onclick="selectChannel(\'' + x[1] + '\')">' + (i + 1) + '. ' + x[0] + '</button>' + (x[2] ? '<span class="so-n">' + x[2] + '</span>' : '')).join('') + shipPostRuleHtml();
+  let num = 0;
+  bar.innerHTML = '<span class="so-t">出貨順序</span>' + SHIP_ORDER.map((x, i) => {
+    const multi = Array.isArray(x[1]), lab = {pinkoi: 'Pinkoi', momo: 'MOMO'};
+    const btn = multi
+      ? '<span class="so-s' + (x[1].includes(currentChannel) ? ' on' : '') + '" style="cursor:default;">' + x[0] + ' ' + x[1].map(c => '<button type="button" class="so-s' + (c === currentChannel ? ' on' : '') + '" style="padding:1px 8px;" onclick="selectChannel(\'' + c + '\')">' + lab[c] + '</button>').join(' ') + '</span>'
+      : '<button type="button" class="so-s' + (x[1] === currentChannel ? ' on' : '') + '" onclick="selectChannel(\'' + x[1] + '\')">' + (++num) + '. ' + x[0] + '</button>';
+    return (i ? '<span class="so-a">→</span>' : '') + btn + (x[2] ? '<span class="so-n">' + x[2] + '</span>' : '');
+  }).join('') + shipPostRuleHtml();
 }
 // 郵局的週末規則:週五、週六不包郵局;週日可以包,交寄日期寫週一
 function shipPostRuleHtml(){
@@ -10072,16 +10079,19 @@ async function feeStatsDel(iso){
   feeStatsRender();
 }
 async function feeStatsAdd(){
-  const d = (document.getElementById('feeAddDate') || {}).value, n = parseInt((document.getElementById('feeAddN') || {}).value, 10), f = parseInt((document.getElementById('feeAddFee') || {}).value, 10);
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(d || '') || !(n > 0) || !(f >= 0)){ alert('請填日期、件數、郵資總額。'); return; }
-  try{ await feeCloudWrite(d, n, f, 'manual', []); }catch(e){ alert('補登失敗(網路或權限問題):' + (e.message || e)); return; }
+  const d = (document.getElementById('feeAddDate') || {}).value, lines = [];
+  POST_FEE_NORMAL.forEach((f, k) => { const n = parseInt((document.getElementById('feeAddT' + k) || {}).value, 10); if(n > 0) lines.push({label: feeTierLabel(k * 100 + 1), fee: f, n: n}); });
+  const n = lines.reduce((a, l) => a + l.n, 0), fee = lines.reduce((a, l) => a + l.n * l.fee, 0);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d || '') || !(n > 0)){ alert('請填日期,以及各級距的件數。'); return; }
+  try{ await feeCloudWrite(d, n, fee, 'manual', lines); }catch(e){ alert('補登失敗(網路或權限問題):' + (e.message || e)); return; }
   feeStatsMonth = d.slice(0, 7); feeStatsRender();
 }
 function feeSrcTxt(s){ return s === 'receipt' ? '照執據' : s === 'manual' ? '補登' : '估算'; }
 function feeStatsCsv(){
   const o = feeLogLoad(), days = Object.keys(o).filter(k => k.slice(0, 7) === feeStatsMonth).sort();
-  const rows = [['交寄日期', '件數', '郵資', '級距明細', '來源']].concat(days.map(k => [k, o[k].n, o[k].fee, (o[k].lines || []).map(l => l.label + '×' + l.n + '(' + l.fee + '元)').join(' / '), feeSrcTxt(o[k].src)]));
-  const tn = days.reduce((a, k) => a + o[k].n, 0), tf = days.reduce((a, k) => a + o[k].fee, 0); rows.push(['合計', tn, tf, '', '']);
+  const fees = Array.from(new Set(days.reduce((a, k) => a.concat((o[k].lines || []).map(l => l.fee)), []))).sort((a, b) => a - b), cnt = (k, f) => (o[k].lines || []).filter(l => l.fee === f).reduce((a, l) => a + l.n, 0) || '';
+  const rows = [['交寄日期', '件數', '郵資'].concat(fees.map(f => f + '元區間件數'), ['來源'])].concat(days.map(k => [k, o[k].n, o[k].fee].concat(fees.map(f => cnt(k, f)), [feeSrcTxt(o[k].src)])));
+  const tn = days.reduce((a, k) => a + o[k].n, 0), tf = days.reduce((a, k) => a + o[k].fee, 0); rows.push(['合計', tn, tf].concat(fees.map(f => days.reduce((a, k) => a + (Number(cnt(k, f)) || 0), 0)), ['']));
   const csv = '﻿' + rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'})); a.download = '郵費單統計_' + feeStatsMonth + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
@@ -10092,15 +10102,16 @@ function feeStatsRender(){
   const tier = {}; days.forEach(k => (o[k].lines || []).forEach(l => { const kk = l.fee + '|' + l.label; (tier[kk] = tier[kk] || {label: l.label, fee: l.fee, n: 0}).n += l.n; }));
   const tierTxt = Object.values(tier).sort((a, b) => a.fee - b.fee).map(l => escapeHtml(l.label) + ' × ' + l.n + '(' + l.fee + ' 元)').join('、');
   const months = {}; Object.keys(o).forEach(k => { const m = k.slice(0, 7); (months[m] = months[m] || {n: 0, fee: 0, d: 0}); months[m].n += o[k].n; months[m].fee += o[k].fee; months[m].d++; });
-  const td = 'padding:5px 8px;';
-  const body = days.length ? days.map(k => '<tr><td style="' + td + '">' + k + '</td><td style="' + td + 'text-align:right;">' + o[k].n + '</td><td style="' + td + 'text-align:right;">' + o[k].fee + '</td><td style="' + td + 'font-size:12px;color:var(--ink-soft);">' + feeSrcTxt(o[k].src) + '</td><td style="' + td + 'font-size:12px;color:var(--ink-soft);">' + (tierLinesTxt(o[k])) + '</td><td style="' + td + '"><a href="#" onclick="feeStatsDel(\'' + k + '\');return false;" style="font-size:12px;">刪</a></td></tr>').join('') : '<tr><td colspan="6" style="padding:14px 8px;color:var(--ink-soft);">這個月還沒有紀錄。之後每次產生郵費單都會自動記一筆;以前的可以在下面補登。</td></tr>';
+  const td = 'padding:5px 8px;', fees = Array.from(new Set(days.reduce((a, k) => a.concat((o[k].lines || []).map(l => l.fee)), []))).sort((a, b) => a - b);
+  const tierTable = Object.values(tier).length ? '<div style="margin:8px 0;"><b style="font-size:13px;">各級距件數</b><table style="border-collapse:collapse;font-size:14px;margin-top:4px;"><tbody>' + Object.values(tier).sort((a, b) => a.fee - b.fee).map(l => '<tr><td style="' + td + 'font-weight:700;">' + l.fee + ' 元區間</td><td style="' + td + 'color:var(--ink-soft);font-size:12px;">' + escapeHtml(l.label) + '</td><td style="' + td + 'text-align:right;"><b>' + l.n + '</b> 件</td><td style="' + td + 'text-align:right;color:var(--ink-soft);">小計 ' + (l.n * l.fee) + ' 元</td></tr>').join('') + '</tbody></table></div>' : '';
+  const body = days.length ? days.map(k => '<tr><td style="' + td + '">' + k + '</td><td style="' + td + 'text-align:right;">' + o[k].n + '</td><td style="' + td + 'text-align:right;">' + o[k].fee + '</td><td style="' + td + 'font-size:12px;color:var(--ink-soft);">' + feeSrcTxt(o[k].src) + '</td>' + fees.map(f => '<td style="' + td + 'text-align:right;">' + (((o[k].lines || []).filter(l => l.fee === f).reduce((a, l) => a + l.n, 0)) || '') + '</td>').join('') + '<td style="' + td + '"><a href="#" onclick="feeStatsDel(\'' + k + '\');return false;" style="font-size:12px;">刪</a></td></tr>').join('') : '<tr><td colspan="' + (5 + fees.length) + '" style="padding:14px 8px;color:var(--ink-soft);">這個月還沒有紀錄。之後每次產生郵費單都會自動記一筆;以前的可以在下面補登。</td></tr>';
   const mrows = Object.keys(months).sort().reverse().slice(0, 12).map(m => '<tr style="cursor:pointer;' + (m === feeStatsMonth ? 'font-weight:700;' : '') + '" onclick="feeStatsPick(\'' + m + '\')"><td style="' + td + '">' + m + '</td><td style="' + td + 'text-align:right;">' + months[m].d + ' 天</td><td style="' + td + 'text-align:right;">' + months[m].n + ' 件</td><td style="' + td + 'text-align:right;">' + months[m].fee + ' 元</td></tr>').join('');
   box.innerHTML = (feeLoadError ? '<div class="gift-note" style="border-color:var(--warn);color:var(--warn);margin-bottom:8px;">讀不到資料庫:' + escapeHtml(feeLoadError) + '。請確認 Firebase 規則已更新(post_fee_records),在那之前只顯示這台電腦記的。</div>' : '')
     + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;"><button class="ghost" onclick="feeStatsShift(-1)">◀</button><input type="month" value="' + feeStatsMonth + '" onchange="feeStatsPick(this.value)" style="padding:4px;"><button class="ghost" onclick="feeStatsShift(1)">▶</button><span style="flex:1"></span><button class="ghost" onclick="feeStatsCsv()">⬇ 下載 CSV</button></div>'
     + '<div style="font-size:16px;margin-bottom:6px;">' + feeStatsMonth + ' 共 <b>' + tn + '</b> 件,郵資 <b>' + tf + '</b> 元' + (tn ? '(平均 ' + (tf / tn).toFixed(1) + ' 元/件)' : '') + '</div>'
-    + (tierTxt ? '<div style="font-size:12px;color:var(--ink-soft);margin-bottom:8px;">級距:' + tierTxt + '</div>' : '')
-    + '<table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--line,#ddd);"><th style="' + td + 'text-align:left;">交寄日期</th><th style="' + td + 'text-align:right;">件數</th><th style="' + td + 'text-align:right;">郵資</th><th style="' + td + 'text-align:left;">來源</th><th style="' + td + 'text-align:left;">級距</th><th></th></tr></thead><tbody>' + body + '</tbody></table>'
-    + '<div style="margin-top:14px;font-size:13px;"><b>補登一天</b>(以前印的、沒記到的):<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;align-items:center;"><input type="date" id="feeAddDate" style="padding:4px;"><input type="number" id="feeAddN" min="1" placeholder="件數" style="width:70px;padding:4px;"><input type="number" id="feeAddFee" min="0" placeholder="郵資總額" style="width:90px;padding:4px;"><button class="ghost" onclick="feeStatsAdd()">補登</button></div></div>'
+    + tierTable
+    + '<table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--line,#ddd);"><th style="' + td + 'text-align:left;">交寄日期</th><th style="' + td + 'text-align:right;">件數</th><th style="' + td + 'text-align:right;">郵資</th><th style="' + td + 'text-align:left;">來源</th>' + fees.map(f => '<th style="' + td + 'text-align:right;">' + f + '元</th>').join('') + '<th></th></tr></thead><tbody>' + body + '</tbody></table>'
+    + '<div style="margin-top:14px;font-size:13px;"><b>補登一天</b>(以前印的、沒記到的):<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;align-items:center;"><input type="date" id="feeAddDate" style="padding:4px;">' + POST_FEE_NORMAL.slice(0, 5).map((f, k) => '<label style="font-size:12px;">' + f + '元 <input type="number" id="feeAddT' + k + '" min="0" style="width:56px;padding:4px;"></label>').join('') + '<button class="ghost" onclick="feeStatsAdd()">補登</button></div><div style="font-size:12px;color:var(--ink-soft);margin-top:4px;">填各區間的件數就好,件數和郵資自動算。更高級距:' + POST_FEE_NORMAL.slice(5).map((f, k) => '<label>' + f + '元 <input type="number" id="feeAddT' + (k + 5) + '" min="0" style="width:50px;padding:3px;"></label>').join(' ') + '</div></div>'
     + (mrows ? '<div style="margin-top:16px;font-size:13px;"><b>各月總覽</b>(點一列切換)</div><table style="width:100%;border-collapse:collapse;font-size:14px;"><tbody>' + mrows + '</tbody></table>' : '')
     + '<div style="margin-top:10px;font-size:12px;color:var(--ink-soft);">每次產生郵費單自動記錄(同一天重印只留最新一筆),所有電腦看到同一份。</div>';
 }
