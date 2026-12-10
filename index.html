@@ -1409,6 +1409,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 <div class="mode-tabs no-print" id="modeTabs" style="display:none;">
     <button class="tab-btn active" id="tab-mode-helper" onclick="switchMode('helper')">出貨助手</button>
     <button class="tab-btn" id="tab-mode-report" onclick="switchMode('report')" style="display:none;">報表</button>
+    <button class="tab-btn" id="tab-mode-boss" onclick="bossReturn()" style="display:none;">← 老闆專區(補寄、特殊訂單)</button>
   </div>
 
   <div id="helperMode">
@@ -2103,6 +2104,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
       <div class="boss-hello" id="bossHello">您好</div>
       <div class="boss-sub">在這裡輸入「特殊訂單」或「補寄」,出貨的人馬上看得到。處理好了,會顯示在下面「已處理」。</div>
       <button class="ghost" id="bossExitPreview" style="display:none;margin-bottom:10px;" onclick="bossExitPreview()">← 離開老闆專區(預覽),回到出貨助手</button>
+      <button class="ghost" id="bossToHelper" style="margin-bottom:10px;" onclick="enterHelperMode()">切換到出貨助手 →</button>
       <div class="boss-summary" id="bossSummary"></div>
 
       <div class="boss-seg">
@@ -2232,7 +2234,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261209-128';
+const APP_VERSION = '20261210-129';
 // 右上角固定顯示目前的程式版本號,一眼看得出是新的還是舊的
 (function(){ function show(){ if(document.getElementById('verBadge')) return; const e = document.createElement('div'); e.id = 'verBadge'; e.textContent = '版本 ' + APP_VERSION;
   e.style.cssText = 'position:fixed;top:4px;right:8px;z-index:99990;font-size:11px;line-height:1;padding:3px 7px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;pointer-events:none;font-family:sans-serif;'; document.body.appendChild(e); }
@@ -2382,22 +2384,7 @@ async function handleAuthStateChange(user){
         // 老闆(或管理者在網址後面加 #boss 預覽):只看到老闆專區,不會看到出貨助手的其他功能
         enterBossMode();
       }else{
-        bossViewActive = false;
-        document.getElementById('bossMode').style.display = 'none';
-        document.querySelectorAll('.fab-bar').forEach(el => { el.style.display = ''; });
-        switchMode('helper');
-        document.getElementById('modeTabs').style.display = 'flex';
-        document.getElementById('tab-mode-report').style.display = currentUserRole === 'admin' ? 'inline-block' : 'none';
-        loadAnnouncements();
-        loadResendRecords();
-        loadDailyNotes();
-        startLiveSessionListener();
-        refreshTopProgress();   // 頁面上方「今日出貨進度」那一列:登入就載入一次
-        startBoardListener();
-        startPickupListener(); startOtherListener(); startFeeListener();
-        startSpecialListener();
-        startResendListener();
-        refreshPendingMapsAndRepaint();
+        enterHelperMode();
       }
     }else{
       desc.textContent = '這個帳號還沒被登記,沒有使用權限';
@@ -2408,6 +2395,31 @@ async function handleAuthStateChange(user){
     msgEl.textContent = '驗證權限時發生問題: ' + err.message;
     signOutUser();
   }
+}
+
+
+// 進入「出貨助手」畫面(員工登入、或老闆按「切換到出貨助手」);裡面的監聽只啟動一次
+let helperStarted = false;
+function enterHelperMode(){
+  const first = !helperStarted; helperStarted = true;
+  bossViewActive = false;
+  document.getElementById('bossMode').style.display = 'none';
+  document.querySelectorAll('.fab-bar').forEach(el => { el.style.display = ''; });
+  switchMode('helper');
+  document.getElementById('modeTabs').style.display = 'flex';
+  document.getElementById('tab-mode-report').style.display = currentUserRole === 'admin' ? 'inline-block' : 'none';
+  const bt = document.getElementById('tab-mode-boss'); if(bt) bt.style.display = (currentUserRole === 'boss' || location.hash === '#boss') ? 'inline-block' : 'none';
+  if(!first) return;
+  loadAnnouncements();
+  loadResendRecords();
+  loadDailyNotes();
+  startLiveSessionListener();
+  refreshTopProgress();
+  startBoardListener();
+  startPickupListener(); startOtherListener(); startFeeListener();
+  startSpecialListener();
+  startResendListener();
+  refreshPendingMapsAndRepaint();
 }
 
 waitForFirebase().then(()=>{
@@ -5265,6 +5277,7 @@ function enterBossMode(){
   startSpecialListener();
   startBossResendListener();
 }
+function bossReturn(){ enterBossMode(); }
 function bossExitPreview(){
   try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
   location.reload();
