@@ -2234,7 +2234,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261210-131';
+const APP_VERSION = '20261212-133';
 // 右上角固定顯示目前的程式版本號,一眼看得出是新的還是舊的
 (function(){ function show(){ if(document.getElementById('verBadge')) return; const e = document.createElement('div'); e.id = 'verBadge'; e.textContent = '版本 ' + APP_VERSION;
   e.style.cssText = 'position:fixed;top:4px;right:8px;z-index:99990;font-size:11px;line-height:1;padding:3px 7px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;pointer-events:none;font-family:sans-serif;'; document.body.appendChild(e); }
@@ -3552,6 +3552,14 @@ function ledgerChannel(key, channel){
   return o[channel] || {};
 }
 
+// 「今天」的揀貨紀錄:算在今天出貨的(date)+ 今天實際包好確認的(packedOn,例如週六日包的會算在下週一出貨,但今天畫面上還是要看到)。同一筆只算一次
+async function fetchTodayPickDocs(){
+  await waitForFirebase();
+  const {db, collection, query, where, getDocs} = window.__fb, t = ymd(new Date()), seen = new Set(), out = [];
+  const rs = await Promise.all([getDocs(query(collection(db, PICK_RECORDS_COLLECTION), where('date', '==', t))), getDocs(query(collection(db, PICK_RECORDS_COLLECTION), where('packedOn', '==', t)))]);
+  rs.forEach(snap => snap.forEach(d => { if(seen.has(d.id)) return; seen.add(d.id); out.push(d); }));
+  return out;
+}
 async function savePickRecord(channel, categoryCounts, totalOrders, totalItems, doneCount, skuBreakdown, opts){   // opts.date:算在哪一天出貨(沒給就是今天)
   await waitForFirebase();
   const {db, collection, addDoc, serverTimestamp} = window.__fb;
@@ -4486,7 +4494,10 @@ async function loadPage3Report(){
   const msg = document.getElementById('p3-reportMsg'); if(!msg) return;
   const now = new Date(), today = ymd(now), monthStart = today.slice(0, 8) + '01', weekStart = ymdAdd(now, -6);
   msg.textContent = '讀取中…';
-  try{ p3ReportRecords = await fetchPickRecordsRange(monthStart < weekStart ? monthStart : weekStart, today); msg.textContent = ''; }
+  try{
+    p3ReportRecords = await fetchPickRecordsRange(monthStart < weekStart ? monthStart : weekStart, today); msg.textContent = '';
+    try{ (await fetchTodayPickDocs()).forEach(d => { const x = d.data(); if(x.date > today) p3ReportRecords.push(Object.assign({}, x, {date: today, shiftedFrom: x.date})); }); }catch(e){}   // 今天包好、但算在之後(週一)出貨的,今天這一列也要看到
+  }
   catch(err){
     p3ReportRecords = null; const code = (err && (err.code || err.message)) || String(err);
     msg.textContent = /permission/i.test(code) ? '⚠ 讀不到出貨紀錄:這個帳號沒有權限讀取。請管理者把 Firestore 規則更新成 v5(出貨紀錄開放給登入的人讀取)。' : '⚠ 讀不到出貨紀錄(' + code + ')。請確認網路連線後按「重新讀取」。';
@@ -4543,9 +4554,8 @@ async function getCumulativePickTotals(){
   const todayStr = ymd(new Date());
   const sums = {};
   try{
-    const q = query(collection(db, PICK_RECORDS_COLLECTION), where('date','==',todayStr));
-    const snap = await getDocs(q);
-    snap.forEach(d=>{
+    const docs = await fetchTodayPickDocs();
+    docs.forEach(d=>{
       const data = d.data();
       const ch = data.channel;
       if(!sums[ch]) sums[ch] = {total:0, done:0};
@@ -6541,9 +6551,8 @@ async function loadCategoryTotals(){
   const {db, collection, query, where, getDocs} = window.__fb;
   const totals = {};
   try{
-    const q = query(collection(db, PICK_RECORDS_COLLECTION), where('date','==', ymd(new Date())));
-    const snap = await getDocs(q);
-    snap.forEach(d=>{
+    const docs = await fetchTodayPickDocs();
+    docs.forEach(d=>{
       const data = d.data();
       const counts = data.categoryCounts || {};
       Object.keys(counts).forEach(cat=>{
@@ -8969,7 +8978,7 @@ function recordDoneCards(doneCards){
   const perOrder = {};
   doneCards.forEach(card => {
     const its = pickOrderGroups[parseInt(card.id.replace('pick-card-',''), 10)] || [];
-    if(its.length > 0) perOrder[its[0].orderId] = {cat: countCatOf(its), ship: shipDateFor(orderIsKerry(its), orderIsTomorrow(its)), items: its.map(it => ({sku: it.sku, name: it.displayName || it.itemName, qty: it.qty}))};
+    if(its.length > 0) perOrder[its[0].orderId] = {cat: countCatOf(its), ship: shipDateFor(orderIsKerry(its), orderIsTomorrow(its), null, weekendDelays(its)), items: its.map(it => ({sku: it.sku, name: it.displayName || it.itemName, qty: it.qty}))};
   });
   const todayStr = ymd(new Date()), ahead = {};   // 算在之後某一天出貨的(日期 → 張數)
   Object.keys(perOrder).forEach(id => { const d = perOrder[id].ship; if(d > todayStr) ahead[d] = (ahead[d] || 0) + 1; });
@@ -9809,9 +9818,11 @@ function bizNext(d){ const x = new Date(d.getFullYear(), d.getMonth(), d.getDate
 function wdLabel(str){ const [y, m, d] = String(str).split('-').map(Number); return m + '/' + d + '(週' + '日一二三四五六'[new Date(y, m - 1, d).getDay()] + ')'; }
 function kerryCutoffInfo(){ try{ const o = JSON.parse(localStorage.getItem(KERRY_CUTOFF_KEY) || 'null'); return (o && o.date === ymd(new Date())) ? o : null; }catch(e){ return null; } }
 function orderIsKerry(its){ try{ return !!its && its.length > 0 && isHomeDeliveryItem(its[0]) && orderCarrier(its) === 'kerry'; }catch(e){ return false; } }
-function shipDateFor(isKerry, tomorrowFlag, now){
+// 週六日包的「算下一個上班日出貨」只限黑貓和郵局;蝦皮、超商(7-11、全家、蝦皮店到店等)當天就出,算今天
+function weekendDelays(its){ try{ if(currentChannel === 'shopee') return false; const c = countCatOf(its); return c === 'kerry' || c === 'post'; }catch(e){ return true; } }
+function shipDateFor(isKerry, tomorrowFlag, now, weekendApplies){
   now = now || new Date(); const wd = now.getDay();
-  if(wd === 0 || wd === 6 || tomorrowFlag) return ymd(bizNext(now));
+  if(((wd === 0 || wd === 6) && weekendApplies !== false) || tomorrowFlag) return ymd(bizNext(now));
   if(isKerry && kerryCutoffInfo()) return ymd(bizNext(now));
   return ymd(now);
 }
