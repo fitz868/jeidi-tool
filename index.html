@@ -468,7 +468,7 @@
   .lf-flash{outline:3px solid #E0A030;outline-offset:3px;border-radius:12px;}
   body.line-flow #resultPanel > h2, body.line-flow #resultDesc, body.line-flow #statRow, body.line-flow #skuStatusBox, body.line-flow #cloudSaveNote, body.line-flow #lineBagNote, body.line-flow #pickConfirmNote, body.line-flow .pick-legend, body.line-flow #carrierFilterBar, body.line-flow #wtDetails, body.line-flow #carrierDefaultBox{display:none !important;}
   body.line-flow.lf-need-default #carrierDefaultBox{display:block !important;}
-  body.line-flow.lf-imported #uploadPanel{display:none;}
+  body.line-flow.lf-imported:not(.lf-more) #uploadPanel{display:none;}
   body.line-flow.lf-tab-post #kerryDownloadItem, body.line-flow.lf-tab-post #islandPanel{display:none !important;}
   body.line-flow.lf-tab-kerry #postDownloadItem{display:none !important;}
   @media screen and (max-height:800px){   /* 矮螢幕:儀錶板縮緊一點,才放得下 */
@@ -1559,16 +1559,6 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
   <div class="ecan-box no-print" id="ecanBox" style="display:none;">
     <div class="ecan-head"><b>🚚 宅配通派車(MOMO)</b><a class="ecan-link" href="https://www.e-can.com.tw/" target="_blank" rel="noopener">打開宅配通官網 ↗</a><button type="button" class="ghost ecan-copy" onclick="ecanCopy(this)">複製 028397</button></div>
     <ol class="ecan-steps"><li>點右下角「客服」→「契客專區」→「派車取件」</li><li>「契約客戶」→「合作廠商」→ 合作夥伴選 <b>富邦甲配</b></li><li>店家編號貼上 <b>028397</b>,輸入驗證碼,按「確認」</li></ol>
-    <div class="mlab-box" style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line,#ccc);">
-      <div><b>🏷 超商標籤轉熱感列印(MOMO 全家、7-11)</b></div>
-      <div style="font-size:12px;color:var(--ink-soft);margin:4px 0;">選 MOMO 下載的「超商列印標籤」PDF(可以一次選好幾個,有密碼會問一次、之後記住),系統會自動把每張標籤切出來,縮成熱感紙的大小,再按列印。</div>
-      <div class="lf-actrow" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-        紙張:<select id="mlabSize" onchange="try{localStorage.setItem('jeidi_mlab_size_v1',this.value)}catch(e){}"><option value="100x150">100 × 150 mm</option><option value="80x120">80 × 120 mm</option><option value="76x130">76 × 130 mm</option><option value="60x100">60 × 100 mm</option><option value="80x0">80 mm 寬(連續紙,高度依標籤)</option><option value="58x0">58 mm 寬(連續紙,高度依標籤)</option></select>
-        <button type="button" class="lf-btn" onclick="document.getElementById('mlabFile').click()">選標籤 PDF 並列印</button>
-        <input type="file" id="mlabFile" accept=".pdf,application/pdf" multiple style="display:none;" onchange="momoLabelPrint(Array.from(this.files)); this.value='';">
-      </div>
-      <div id="mlabNote" style="font-size:12px;margin-top:4px;"></div>
-    </div>
   </div>
 
   <div class="channels no-print">
@@ -1593,6 +1583,19 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
       <span class="tag">試用中</span>
     </button>
   </div>
+
+  <details class="panel no-print" id="mlabPanel" style="padding:10px 16px;">
+    <summary style="cursor:pointer;font-weight:700;">🏷 超商標籤轉熱感列印(MOMO 全家、7-11)</summary>
+    <div class="mlab-box">
+            <div style="font-size:12px;color:var(--ink-soft);margin:4px 0;">選 MOMO 下載的「超商列印標籤」PDF(可以一次選好幾個,有密碼會問一次、之後記住),系統會自動把每張標籤切出來,縮成熱感紙的大小,再按列印。</div>
+      <div class="lf-actrow" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+        紙張:<select id="mlabSize" onchange="try{localStorage.setItem('jeidi_mlab_size_v1',this.value)}catch(e){}"><option value="100x150">100 × 150 mm</option><option value="80x120">80 × 120 mm</option><option value="76x130">76 × 130 mm</option><option value="60x100">60 × 100 mm</option><option value="80x0">80 mm 寬(連續紙,高度依標籤)</option><option value="58x0">58 mm 寬(連續紙,高度依標籤)</option></select>
+        <button type="button" class="lf-btn" onclick="document.getElementById('mlabFile').click()">選標籤 PDF 並列印</button>
+        <input type="file" id="mlabFile" accept=".pdf,application/pdf" multiple style="display:none;" onchange="momoLabelPrint(Array.from(this.files)); this.value='';">
+      </div>
+      <div id="mlabNote" style="font-size:12px;margin-top:4px;"></div>
+    </div>
+  </details>
 
   <div class="panel no-print" id="uploadPanel">
     <div class="up-head"><h2><span id="upStep">第 1 步</span>上傳訂單檔案</h2><button class="guide-btn" onclick="openChannelGuide()">📖 操作指南</button></div>
@@ -1643,7 +1646,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
   <div class="panel no-print" id="resultPanel" style="display:none;">
     <h2>處理完成</h2>
     <div id="lineFlow" class="line-flow-box no-print" style="display:none;">
-      <div class="lf-summary"><span class="lf-sum-text" id="lfSumText"></span><button class="guide-btn" onclick="openChannelGuide()">📖 操作指南</button><button class="ghost" onclick="explicitReset()">重新匯入</button></div>
+      <div class="lf-summary"><span class="lf-sum-text" id="lfSumText"></span><button class="guide-btn" onclick="openChannelGuide()">📖 操作指南</button><button class="ghost" onclick="lfMoreImport()" title="再匯入第二批、第三批:這批還沒檢完的會自動帶到新的一批">➕ 再匯入下一批</button><button class="ghost" onclick="explicitReset()">重新匯入</button></div>
       <div class="lf-tabs">
         <button class="lf-tab lf-on" id="lfTabPost" onclick="setLineTab('post')"><span class="lf-tname">📮 郵局</span><span class="lf-warn" id="lfWarnPost"></span><b id="lfCntPost">0</b><span class="lf-unit">張</span></button>
         <button class="lf-tab" id="lfTabKerry" onclick="setLineTab('kerry')"><span class="lf-tname">🐈‍⬛ 黑貓</span><b id="lfCntKerry">0</b><span class="lf-unit">張</span></button>
@@ -2234,7 +2237,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261217-134';
+const APP_VERSION = '20261217-135';
 // 右上角固定顯示目前的程式版本號,一眼看得出是新的還是舊的
 (function(){ function show(){ if(document.getElementById('verBadge')) return; const e = document.createElement('div'); e.id = 'verBadge'; e.textContent = '版本 ' + APP_VERSION;
   e.style.cssText = 'position:fixed;top:4px;right:8px;z-index:99990;font-size:11px;line-height:1;padding:3px 7px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;pointer-events:none;font-family:sans-serif;'; document.body.appendChild(e); }
@@ -9571,11 +9574,13 @@ function setLineTab(t){
   [['Post', 'post'], ['Kerry', 'kerry']].forEach(([k, v]) => { const on = lineTab === v, tb = document.getElementById('lfTab' + k), g = document.getElementById('lfGuide' + k); if(tb) tb.classList.toggle('lf-on', on); if(g) g.style.display = on ? '' : 'none'; });
   if(isLineFlow()){ setCarrierFilter(lineTab); renderPickProgressText(); }
 }
+function lfMoreImport(){ document.body.classList.add('lf-more'); const u = document.getElementById('uploadPanel'); if(u){ const n = document.getElementById('lfMoreNote') || (() => { const d = document.createElement('div'); d.id = 'lfMoreNote'; d.className = 'desc'; d.style.cssText = 'color:var(--accent,#2a6);margin:4px 0;'; d.textContent = '匯入下一批:這批還沒檢完的訂單會自動帶到新的一批,已經勾好檢完的會先記錄起來。'; u.querySelector('.up-head').after(d); return d; })(); n.style.display = ''; u.scrollIntoView({behavior: 'smooth', block: 'center'}); } }
 function updateLineFlow(){ try{ updateLineFlowCore(); }catch(e){ console.warn('LINE 流程更新失敗(不影響檢貨與匯出):', e); } }   // 這只是畫面整理,就算出錯也不能影響檢貨、匯出
 function updateLineFlowCore(){
   const on = isLineFlow(), has = on && parsedItems.length > 0;
   document.body.classList.toggle('line-flow', on); document.body.classList.toggle('lf-imported', has);
   const box = document.getElementById('lineFlow'); if(box) box.style.display = has ? 'block' : 'none';
+  if(!has){ document.body.classList.remove('lf-more'); const mn = document.getElementById('lfMoreNote'); if(mn) mn.style.display = 'none'; }
   const rt = document.getElementById('reminderTable');   // 「需要刻印 / 數量 2 件以上」:兩個都是 0 的時候沒有意義,藏起來;有數字才顯示(檢貨卡上本來就會標)
   if(!on){ document.body.classList.remove('lf-tab-post', 'lf-tab-kerry', 'lf-need-default'); lineFlowKey = ''; if(rt) rt.style.display = ''; if(carrierFilter !== 'all') setCarrierFilter('all'); return; }   // 不是 LINE:篩選回到「全部」,別的通路不會被擋住
   if(!has){ lineFlowKey = ''; document.body.classList.remove('lf-need-default'); if(rt) rt.style.display = ''; return; }
@@ -9588,7 +9593,7 @@ function updateLineFlowCore(){
   set('lfPostHint', '這批有 ' + post + ' 張走郵局' + (noW ? ',⚠ 其中 ' + noW + ' 張缺重量(要先到 SKU 表補「重量(g)」)' : '')); set('lfKerryHint', '只包含標成「黑貓」的訂單(這批 ' + kerry + ' 張)');
   set('lfSumText', '✅ 第 1 步完成:已匯入 ' + (post + kerry) + ' 張訂單 —— 📮 郵局 ' + post + ' 張・🐈‍⬛ 黑貓 ' + kerry + ' 張');
   const key = parsedItems.length + ':' + parsedItems[0].orderId + ':' + parsedItems[parsedItems.length - 1].orderId;
-  if(key !== lineFlowKey){ lineFlowKey = key; lfResetPdfs(); setLineTab(post > 0 ? 'post' : 'kerry'); }   // 這批剛匯入:先停在有單的那一邊
+  if(key !== lineFlowKey){ lineFlowKey = key; document.body.classList.remove('lf-more'); const mn = document.getElementById('lfMoreNote'); if(mn) mn.style.display = 'none'; lfResetPdfs(); setLineTab(post > 0 ? 'post' : 'kerry'); }   // 這批剛匯入:先停在有單的那一邊
   else if(carrierFilter !== lineTab) setCarrierFilter(lineTab);
   document.body.classList.toggle('lf-need-default', noW > 0);   // 有缺重量的單,才顯示「預設走哪家」的選項
 }
