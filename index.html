@@ -2234,7 +2234,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261212-133';
+const APP_VERSION = '20261217-134';
 // 右上角固定顯示目前的程式版本號,一眼看得出是新的還是舊的
 (function(){ function show(){ if(document.getElementById('verBadge')) return; const e = document.createElement('div'); e.id = 'verBadge'; e.textContent = '版本 ' + APP_VERSION;
   e.style.cssText = 'position:fixed;top:4px;right:8px;z-index:99990;font-size:11px;line-height:1;padding:3px 7px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;pointer-events:none;font-family:sans-serif;'; document.body.appendChild(e); }
@@ -7553,7 +7553,25 @@ async function mlabOpenPdf(file){
   throw new Error('密碼輸入錯誤太多次');
 }
 // 在一張圖(畫布)裡找出每一張標籤:先去掉白邊,再依「很寬的空白帶」切成上下幾塊、每塊再切成左右幾塊
+// 先找「外框」:標籤四邊有一個連在一起的大方框(MOMO 的 7-11 交貨便服務單就是,標籤之間還有虛線裁切線,用空白切會連成一張)。找得到就直接用外框,找不到再用下面的空白切法
+function mlabFrameBoxes(cv, dpi){
+  const w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data, N = w * h, mask = new Uint8Array(N);
+  for(let i = 0, k = 0; i < N; i++, k += 4) mask[i] = (d[k + 3] > 0 && (d[k] + d[k + 1] + d[k + 2]) < 720) ? 1 : 0;
+  const minPx = Math.round(dpi / 25.4 * 40), stack = new Int32Array(N), out = [];
+  for(let s0 = 0; s0 < N; s0++){
+    if(mask[s0] !== 1) continue;
+    let sp = 0, x0 = w, y0 = h, x1 = 0, y1 = 0; stack[sp++] = s0; mask[s0] = 2;
+    while(sp){
+      const i = stack[--sp], x = i % w, y = (i - x) / w;
+      if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y;
+      for(let dy = -1; dy <= 1; dy++){ const yy = y + dy; if(yy < 0 || yy >= h) continue; for(let dx = -1; dx <= 1; dx++){ const xx = x + dx; if(xx < 0 || xx >= w) continue; const j = yy * w + xx; if(mask[j] === 1){ mask[j] = 2; stack[sp++] = j; } } }
+    }
+    if(x1 - x0 >= minPx && y1 - y0 >= minPx) out.push([x0, y0, x1 + 1, y1 + 1]);
+  }
+  return out.filter((r, i) => !out.some((q, j) => j !== i && q[0] <= r[0] && q[1] <= r[1] && q[2] >= r[2] && q[3] >= r[3] && (q[2] - q[0]) * (q[3] - q[1]) > (r[2] - r[0]) * (r[3] - r[1])));
+}
 function mlabFindBoxes(cv, dpi){
+  try{ const fr = mlabFrameBoxes(cv, dpi); if(fr.length) return fr.sort((a, b) => (Math.abs(a[1] - b[1]) < dpi / 5 ? a[0] - b[0] : a[1] - b[1])); }catch(e){}
   const w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data, dark = (x, y) => { const k = (y * w + x) * 4; return d[k + 3] > 0 && (d[k] + d[k + 1] + d[k + 2]) < 720; };
   const gapPx = Math.round(dpi / 25.4 * 5);   // 5mm 以上的空白才算兩張標籤的分隔
   function split(x0, y0, x1, y1, horiz){
