@@ -2237,7 +2237,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261217-135';
+const APP_VERSION = '20261218-137';
 // 右上角固定顯示目前的程式版本號,一眼看得出是新的還是舊的
 (function(){ function show(){ if(document.getElementById('verBadge')) return; const e = document.createElement('div'); e.id = 'verBadge'; e.textContent = '版本 ' + APP_VERSION;
   e.style.cssText = 'position:fixed;top:4px;right:8px;z-index:99990;font-size:11px;line-height:1;padding:3px 7px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;pointer-events:none;font-family:sans-serif;'; document.body.appendChild(e); }
@@ -7311,9 +7311,12 @@ async function readLineItems(){
       // SKU:賣家商品代碼優先;但有些商品(例如三入香氛大豆蠟燭禮盒)賣家商品代碼是整個商品共用的總代碼,
       // 真正對得上 SKU 表的是規格管理代碼。所以兩個都讀,SKU 表裡找得到的那個才用(都找不到就照原本:賣家商品代碼優先)
       const codeH = (skuHI !== -1 ? String(r[skuHI] || '').trim() : ''), codeI = (skuII !== -1 ? String(r[skuII] || '').trim() : '');
+      // 兩個代碼不同時,以「規格管理代碼」為主(它才是這一列實際買的規格,例如加購卡片的 Set_…_CARD_Sloth;賣家商品代碼只是整個商品的總代碼,用它會漏掉加購的卡片)。
+      // 只有 SKU 表已經讀進來、而且表裡找不到規格管理代碼、卻找得到賣家商品代碼時,才退回用賣家商品代碼。
       let sku = codeH || codeI, skuAlt = '';
       if(codeH && codeI && codeH !== codeI){
-        if(Object.keys(skuMap).length > 0 && !skuMap[codeH] && skuMap[codeI]) sku = codeI;
+        sku = codeI;
+        if(Object.keys(skuMap).length > 0 && !skuMap[codeI] && skuMap[codeH]) sku = codeH;
         skuAlt = sku === codeH ? codeI : codeH;
       }
       const custRawOriginal = cI !== -1 ? String(r[cI]||'').trim() : '';
@@ -7333,6 +7336,7 @@ async function readLineItems(){
         subtotal: subI !== -1 ? toNum(r[subI], 0) : 0,
         sku: String(sku||'').trim(),
         skuAlt: skuAlt,
+        specCode: codeI,
         rawRow: r,
         shippingCategory: 'kerry'
       };
@@ -7865,6 +7869,9 @@ async function finishProcessing(rawItems, prefetched){
     skuBox.className = 'sku-status no-print';
     const countable = items.filter(it => !it.autoGift).length;   // 系統補上的贈品沒有 SKU,不算在對照統計裡
     skuBox.textContent = 'SKU 對照:' + matchedSkuCount + ' / ' + countable + ' 筆項目已對到品名' + (matchedSkuCount < countable ? '(其餘顯示平台原始品名)' : '');
+    // LINE:以規格管理代碼為主;SKU 表裡找不到它、只好退回商品總代碼的,加購的卡片之類可能不會顯示,要提醒補 SKU 表
+    const fb = items.filter(it => it.specCode && it.specCode !== it.sku && !skuMap[it.specCode] && skuMap[it.sku]);
+    if(fb.length){ const codes = Array.from(new Set(fb.map(it => it.specCode))); skuBox.className = 'sku-status no-print err'; skuBox.textContent += '。⚠ 有 ' + fb.length + ' 筆的規格管理代碼在 SKU 表裡沒有登錄(' + codes.slice(0, 4).join('、') + (codes.length > 4 ? ' 等' : '') + '),先用商品總代碼顯示,加購的卡片等可能不會列出,請到 SKU 表補上這些代碼。'; }
   }
   renderShopGiftNote();
   renderDupImportNote();
@@ -8329,6 +8336,7 @@ function renderPickList(){
   container.innerHTML = orderIds.map((oid, idx)=>{
     const its = byOrder[oid];
     const name = its[0].name;
+    const santaN = santaCardsFor(its, oid);   // 聖誕老人卡:提醒直接放在那個經典禮盒底下,包貨時才看得到
     const itemsHtml = its.map((it, itemIdx)=>{
       const accessories = accessoriesFor(it);
       const accHtml = accessories.map(a=>{
@@ -8342,7 +8350,8 @@ function renderPickList(){
       const nameHtml = tagScentCodes(it.displayName);
       return '<div class="pc-item' + (it.qty > 1 ? ' pc-item-multi' : '') + '">' +
         '<label class="pc-item-check no-print"><input type="checkbox" onchange="toggleItemPicked(' + idx + ', ' + itemIdx + ', this.checked)"></label>' +
-        '<span class="pc-item-name">' + nameHtml + (it.autoGift ? '<span class="pc-autogift" title="滿千送小蠟燭:這張訂單金額已滿 1,000 但客人沒加贈品,系統自動補上,請另外幫客人任選一個小蠟燭">系統補上</span>' : '') + '</span><span class="' + qtyClass + '">x' + it.qty + '</span></div>' + accHtml;
+        '<span class="pc-item-name">' + nameHtml + (it.autoGift ? '<span class="pc-autogift" title="滿千送小蠟燭:這張訂單金額已滿 1,000 但客人沒加贈品,系統自動補上,請另外幫客人任選一個小蠟燭">系統補上</span>' : '') + '</span><span class="' + qtyClass + '">x' + it.qty + '</span></div>' + accHtml
+        + (santaN > 0 && santaMatchItem(it) ? '<div class="pc-santa">🎅 這個禮盒內放' + SANTA_PROMO.cardName + ' ×' + (Number(it.qty) || 1) + '</div>' : '');
     }).join('');
     const custBlock = its.some(it=>it.hasCust)
       ? '<div class="pc-cust">刻印:' + escapeHtml(its.find(it=>it.hasCust).custText) + '</div>'
@@ -8358,8 +8367,7 @@ function renderPickList(){
       ? '<div class="pc-alert">⚠ ' + notes.map(escapeHtml).join('<br>⚠ ') + '</div>'
       : '';
     const hasOverQty = its.some(it => it.qty >= 2);
-    const santaN = santaCardsFor(its, oid);
-    const santaBlock = santaN > 0 ? '<div class="pc-santa">🎅 禮盒內放' + SANTA_PROMO.cardName + ' ×' + santaN + '</div>' : '';
+    const santaBlock = '';
     let cardClass = 'pick-card';
     if(santaN > 0) cardClass += ' pick-card-santa';
     const isTomorrow = orderIsTomorrow(its);
