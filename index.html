@@ -2237,7 +2237,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261218-137';
+const APP_VERSION = '20261219-138';
 // 右上角固定顯示目前的程式版本號,一眼看得出是新的還是舊的
 (function(){ function show(){ if(document.getElementById('verBadge')) return; const e = document.createElement('div'); e.id = 'verBadge'; e.textContent = '版本 ' + APP_VERSION;
   e.style.cssText = 'position:fixed;top:4px;right:8px;z-index:99990;font-size:11px;line-height:1;padding:3px 7px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;pointer-events:none;font-family:sans-serif;'; document.body.appendChild(e); }
@@ -10092,6 +10092,7 @@ async function feeCloudWrite(iso, n, fee, src, lines){
 }
 async function startFeeListener(){
   await waitForFirebase();
+  parcelFlush();
   if(feeUnsub) return;
   const {db, collection, query, orderBy, limit, onSnapshot} = window.__fb;
   feeUnsub = onSnapshot(query(collection(db, POST_FEE_COLLECTION), orderBy('date', 'desc'), limit(800)), snap => {
@@ -10110,6 +10111,64 @@ function feeLogSave(iso, lines, n, fee, src){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) || !(n > 0)) return;
   const loc = feeLocalLoad(); loc[iso] = {n: n, fee: fee, src: src || '', lines: (lines || []).map(l => ({label: l.label, fee: l.fee, n: l.n}))}; feeLocalPut(loc);
   feeCloudWrite(iso, n, fee, src, lines).then(() => { const l2 = feeLocalLoad(); delete l2[iso]; feeLocalPut(l2); }).catch(() => {});
+}
+
+// ===== 郵費單明細(寫到資料庫 post_parcels,每個訂單編號一份文件,試算表「接地每日訂單」的「郵費單」分頁由同步程式讀它)=====
+// 只存:交寄日期、通路、訂單編號、重量(g)、郵資(元)、件數;不存姓名、電話、地址。同一個訂單編號再寫就覆蓋,不會重複。
+const POST_PARCELS_COLLECTION = 'post_parcels', PARCEL_QUEUE_KEY = 'jeidi_parcel_queue_v1';
+function parcelId(oid){ return String(oid || '').replace(/[^0-9A-Za-z_-]/g, '').slice(0, 40); }
+function parcelQueueLoad(){ try{ const a = JSON.parse(localStorage.getItem(PARCEL_QUEUE_KEY) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function parcelQueuePut(a){ try{ localStorage.setItem(PARCEL_QUEUE_KEY, JSON.stringify(a.slice(-3000))); }catch(e){} }
+async function parcelWriteNow(list){
+  await waitForFirebase();
+  const {db, collection, doc, writeBatch, serverTimestamp} = window.__fb, em = (window.__fb.auth && window.__fb.auth.currentUser && window.__fb.auth.currentUser.email) || '';
+  for(let i = 0; i < list.length; i += 400){
+    const batch = writeBatch(db);
+    list.slice(i, i + 400).forEach(r => {
+      batch.set(doc(db, POST_PARCELS_COLLECTION, parcelId(r.oid)), {date: r.date, channel: r.ch, orderId: String(r.oid), weight: Math.round(Number(r.g) || 0), fee: Math.round(Number(r.fee) || 0), count: 1, src: r.src || '', updatedBy: em, updatedAt: serverTimestamp()});
+    });
+    await batch.commit();
+  }
+}
+// 寫不進去(沒網路、規則還沒更新)的先記在這台電腦,下次連上再補寫
+function parcelSave(list){
+  const ok = (list || []).filter(r => parcelId(r.oid) && /^\d{4}-\d{2}-\d{2}$/.test(r.date || '') && r.g > 0 && r.fee > 0);
+  if(!ok.length) return Promise.resolve(0);
+  const q = parcelQueueLoad(); ok.forEach(r => q.push(r)); parcelQueuePut(q);
+  return parcelFlush();
+}
+let parcelFlushing = false;
+async function parcelFlush(){
+  if(parcelFlushing) return 0; parcelFlushing = true;
+  try{
+    const q = parcelQueueLoad(); if(!q.length) return 0;
+    const last = {}; q.forEach(r => { last[parcelId(r.oid)] = r; });   // 同一個訂單編號只留最後一筆
+    await parcelWriteNow(Object.values(last)); parcelQueuePut(q.slice(q.length)); return Object.keys(last).length;
+  }catch(e){ return 0; }finally{ parcelFlushing = false; }
+}
+function feeParcelsNote(){ const n = parcelQueueLoad().length; return n ? '⚠ 有 ' + n + ' 筆郵費單明細還沒寫進資料庫(沒網路,或 Firebase 規則還沒更新到 v11),之後連上會自動補寫。' : ''; }
+// 補寫過去的:從「確認完成揀貨」的紀錄(order_history)找走郵局的訂單,用現在的重量表算重量和郵資;已經有明細的(實際照執據寫的)不蓋掉。交寄日期用確認日的下一個上班日估算
+async function parcelBackfill(){
+  const out = document.getElementById('parcelBackfillNote'), say = (h) => { if(out) out.innerHTML = h; };
+  if(!Object.keys(skuMap).length){ say('SKU 表還沒載入好(重量要靠它),請等幾秒再按一次。'); return; }
+  say('讀取過去的紀錄中…');
+  try{
+    await waitForFirebase();
+    const {db, collection, query, where, limit, getDocs} = window.__fb;
+    const [hs, ps] = await Promise.all([getDocs(query(collection(db, ORDER_HISTORY_COLLECTION), where('carrier', '==', 'post'), limit(5000))), getDocs(query(collection(db, POST_PARCELS_COLLECTION), limit(5000)))]);
+    const have = new Set(); ps.forEach(d => have.add(d.id));
+    const byId = {}; hs.forEach(d => { const x = d.data(); if(x && x.orderId && x.date) byId[parcelId(x.orderId)] = x; });
+    const list = []; let skipHave = 0, noW = 0, tooHeavy = 0;
+    Object.keys(byId).forEach(id => {
+      if(have.has(id)){ skipHave++; return; }
+      const x = byId[id], its = (x.items || []).map(i => ({sku: i.sku, itemName: i.name, displayName: i.name, qty: i.qty}));
+      const w = orderWeightInfo(its); if(w.missing.length || !(w.grams > 0)){ noW++; return; }
+      const g = Math.ceil(w.grams), fee = postFeeNormal(g); if(fee == null){ tooHeavy++; return; }
+      list.push({oid: x.orderId, ch: x.channel || 'line', date: ymd(bizNext(new Date(x.date + 'T12:00:00'))), g: g, fee: fee, src: 'backfill'});
+    });
+    if(list.length) await parcelWriteNow(list);
+    say('✅ 補寫了 <b>' + list.length + '</b> 筆(原本就有的 ' + skipHave + ' 筆不動' + (noW ? ';' + noW + ' 筆缺重量略過' : '') + (tooHeavy ? ';' + tooHeavy + ' 筆超過 1 公斤略過' : '') + ')。重量用現在的重量表算、交寄日期是估的(確認日的下一個上班日),所以跟當時真正的執據可能有出入。試算表要等同步程式下次執行(或手動執行 syncAll)才會看到。');
+  }catch(e){ say('<span style="color:var(--warn);">補寫失敗:' + escapeHtml(e.message || String(e)) + '(通常是 Firebase 規則還沒更新到 v11)</span>'); }
 }
 function feeStatsOpen(){ switchPage(7); }
 function feeStatsShift(d){ const [y, m] = feeStatsMonth.split('-').map(Number), t = new Date(y, m - 1 + d, 1); feeStatsMonth = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); feeStatsRender(); }
@@ -10155,6 +10214,7 @@ function feeStatsRender(){
     + '<table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--line,#ddd);"><th style="' + td + 'text-align:left;">交寄日期</th><th style="' + td + 'text-align:right;">件數</th><th style="' + td + 'text-align:right;">郵資</th><th style="' + td + 'text-align:left;">來源</th>' + fees.map(f => '<th style="' + td + 'text-align:right;">' + f + '元</th>').join('') + '<th></th></tr></thead><tbody>' + body + '</tbody></table>'
     + '<div style="margin-top:14px;font-size:13px;"><b>補登一天</b>(以前印的、沒記到的):<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;align-items:center;"><input type="date" id="feeAddDate" style="padding:4px;">' + POST_FEE_NORMAL.slice(0, 5).map((f, k) => '<label style="font-size:12px;">' + f + '元 <input type="number" id="feeAddT' + k + '" min="0" style="width:56px;padding:4px;"></label>').join('') + '<button class="ghost" onclick="feeStatsAdd()">補登</button></div><div style="font-size:12px;color:var(--ink-soft);margin-top:4px;">填各區間的件數就好,件數和郵資自動算。更高級距:' + POST_FEE_NORMAL.slice(5).map((f, k) => '<label>' + f + '元 <input type="number" id="feeAddT' + (k + 5) + '" min="0" style="width:50px;padding:3px;"></label>').join(' ') + '</div></div>'
     + (mrows ? '<div style="margin-top:16px;font-size:13px;"><b>各月總覽</b>(點一列切換)</div><table style="width:100%;border-collapse:collapse;font-size:14px;"><tbody>' + mrows + '</tbody></table>' : '')
+    + '<div style="margin-top:14px;font-size:13px;"><b>郵費單明細(給試算表)</b>:每次匯出郵局檔、產生郵費單,會把每個訂單的交寄日期、通路、訂單編號、重量、郵資寫進資料庫,試算表「接地每日訂單」的「郵費單」分頁由同步程式讀取(不含姓名、電話、地址)。<div style="margin-top:4px;"><button class="ghost" onclick="parcelBackfill()">補寫過去的郵費單明細</button></div><div id="parcelBackfillNote" style="margin-top:4px;font-size:12px;color:var(--ink-soft);">' + feeParcelsNote() + '</div></div>'
     + '<div style="margin-top:10px;font-size:12px;color:var(--ink-soft);">每次產生郵費單自動記錄(同一天重印只留最新一筆),所有電腦看到同一份。</div>';
 }
 function tierLinesTxt(r){ return (r.lines || []).map(l => escapeHtml(l.label) + '×' + l.n).join('、'); }
@@ -10173,9 +10233,10 @@ async function downloadPostFeeSheet(mode){
   const rcFresh = !!rc && Date.now() - rc.t < 12 * 3600 * 1000 && rc.rows.length > 0;
   if(rcFresh) rc.rows.forEach(r => { if(!(r.g > 0)){ const w = rowW(r); if(w > 0){ r.g = w; } } if(r.g > 0 && !(r.fee > 0)){ const f = postFeeNormal(Math.ceil(r.g)); if(f) r.fee = f; } });
   const useReceipt = rcFresh && rc.rows.every(r => r.fee > 0 && r.g > 0);
+  const parcelRows = [];
   const tiers = {}; let heldN = 0, dateText = postShipMinguo(), sender = POST_FEE_SENDER, contract = POST_FIX.contract, typeText = POST_FEE_TYPE;
   if(useReceipt){
-    rc.rows.forEach(r => { const lab = feeTierLabel(r.g), k = r.fee + '|' + lab; (tiers[k] = tiers[k] || {fee: r.fee, label: lab, n: 0}).n++; });
+    rc.rows.forEach(r => { const lab = feeTierLabel(r.g), k = r.fee + '|' + lab; (tiers[k] = tiers[k] || {fee: r.fee, label: lab, n: 0}).n++; const sx = sentAll.find(z => r.oid && String(z.oid) === String(r.oid)); if(r.oid) parcelRows.push({oid: r.oid, ch: (sx && sx.ch) || currentChannel, g: r.g, fee: r.fee, src: 'receipt'}); });
     const mt = rc.meta || {}; dateText = mt.dateText || dateText; sender = mt.sender || sender; contract = mt.contract || contract; typeText = mt.type || typeText;
   }else{
     const byOrder = {}, order = [];
@@ -10188,6 +10249,7 @@ async function downloadPostFeeSheet(mode){
       const w = orderWeightInfo(its), g = Math.ceil(w.grams), fee = w.missing.length ? null : postFeeNormal(g);
       if(fee == null){ bad.push(its[0].orderId); return; }
       const k = fee + '|' + feeTierLabel(g); (tiers[k] = tiers[k] || {fee, label: feeTierLabel(g), n: 0}).n++;
+      parcelRows.push({oid: its[0].orderId, ch: currentChannel, g: g, fee: fee, src: 'estimate'});
     });
     if(bad.length){ showNote('<div style="color:var(--warn);"><b>⚠ 還不能填郵費單:</b>有 ' + bad.length + ' 張訂單缺重量或超過 1 公斤(' + escapeHtml(bad.slice(0, 8).join('、')) + (bad.length > 8 ? '…' : '') + '),算不出郵資。請先處理。</div>', true); if(win) try{ win.close(); }catch(e){} alert('還不能填郵費單:有 ' + bad.length + ' 張訂單缺重量或超過 1 公斤。'); return; }
   }
@@ -10198,6 +10260,7 @@ async function downloadPostFeeSheet(mode){
     const bytes = await feeBuildPdf({sender, contract, dateText, typeText, lines, totalN, totalFee});
     const fname = '特約郵件郵費單_' + fmtDate() + '.pdf';
     try{ feeLogSave(postShipIso(), lines, totalN, totalFee, useReceipt ? 'receipt' : 'estimate'); }catch(e){}
+    try{ const di = postShipIso(); parcelSave(parcelRows.map(r => Object.assign({date: di}, r))); }catch(e){}
     if(win){ const u = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'})); win.location.href = u; setTimeout(() => URL.revokeObjectURL(u), 120000); }
     else postDownloadBytes(bytes, fname, 'application/pdf');
     const src = useReceipt ? '<b>照您放的執據填的</b>(' + rc.rows.length + ' 筆,執據日期 ' + escapeHtml(dateText) + '),件數和郵資跟軟體一樣' : '<span style="color:var(--warn);"><b>⚠ 沒有放執據,這份是依運費表估算的</b></span>;請先放執據 PDF(第 3 步)再下載,郵資才會跟軟體一樣';
@@ -10465,6 +10528,7 @@ async function downloadPostXlsx(){
     const rows = toExport.map(its => { const f = its[0], g = Math.ceil(orderWeightInfo(its).grams); return {name: clean(f.name), phone: clean(f.phone), address: clean(f.address), kg: g / 1000, grams: g, oid: f.orderId, content: postContentOf(its)}; });
     postDownloadBytes(buildPostSoftwareXlsx(rows), 'post_software_' + (currentChannel === 'shop' ? 'shop' : 'LINE') + '_' + fmtDate() + '.xlsx');   // 純英文檔名:有些瀏覽器碰到中文檔名會變成「download」
     ledgerAdd(POST_EXPORT_KEY, currentChannel, toExport.map(its => its[0].orderId));
+    try{ parcelSave(rows.map(r => ({oid: r.oid, ch: currentChannel, date: postShipIso(), g: r.grams, fee: postFeeNormal(r.grams), src: 'estimate'}))); }catch(e){}   // 郵費單明細:先用預估的重量、郵資記進資料庫(之後放執據、產生郵費單會用實際的覆蓋)
     postSentAdd(currentChannel, rows);   // 記下每一筆(訂單編號、姓名、電話、地址、重量);只存在這台電腦,不上傳雲端;測試模式也記
     let h = '<div><b>這次匯出 ' + toExport.length + ' 張</b>(本批共 ' + groups.length + ' 張郵局訂單)' + (skipped ? ';<b>略過 ' + skipped + ' 張</b>(之前已經匯出過)' : '') + (heldN ? ';<b>略過 ' + heldN + ' 張</b>(缺貨 / 明天出)' : '') + '。</div>';
     h += '<div style="margin-top:6px;">到「郵政託運單列印管理系統」→「外部交寄資料匯入」選這個檔。匯入後,請先核對第一筆的地址、郵資和重量,再列印。第一次用要先做「匯入格式設定」,步驟在上面「第一次用…」裡。</div>';
