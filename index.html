@@ -2237,7 +2237,7 @@ body.ch-shop #carrierDefaultBox, body.ch-shop .pc-carrier-btn, body.ch-shop #pos
 
 <script>
 const TEST_BUILD = false;   // 正式版(index.html)是 false;測試版(post-test.html)只有這一行是 true,其他完全一樣
-const APP_VERSION = '20261219-138';
+const APP_VERSION = '20261219-139';
 // 右上角固定顯示目前的程式版本號,一眼看得出是新的還是舊的
 (function(){ function show(){ if(document.getElementById('verBadge')) return; const e = document.createElement('div'); e.id = 'verBadge'; e.textContent = '版本 ' + APP_VERSION;
   e.style.cssText = 'position:fixed;top:4px;right:8px;z-index:99990;font-size:11px;line-height:1;padding:3px 7px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;pointer-events:none;font-family:sans-serif;'; document.body.appendChild(e); }
@@ -10143,10 +10143,12 @@ async function parcelFlush(){
   try{
     const q = parcelQueueLoad(); if(!q.length) return 0;
     const last = {}; q.forEach(r => { last[parcelId(r.oid)] = r; });   // 同一個訂單編號只留最後一筆
-    await parcelWriteNow(Object.values(last)); parcelQueuePut(q.slice(q.length)); return Object.keys(last).length;
-  }catch(e){ return 0; }finally{ parcelFlushing = false; }
+    await parcelWriteNow(Object.values(last)); parcelQueuePut(q.slice(q.length)); parcelLastSet(true, '寫進資料庫 ' + Object.keys(last).length + ' 筆'); return Object.keys(last).length;
+  }catch(e){ parcelLastSet(false, e && e.message ? e.message : String(e)); return 0; }finally{ parcelFlushing = false; }
 }
-function feeParcelsNote(){ const n = parcelQueueLoad().length; return n ? '⚠ 有 ' + n + ' 筆郵費單明細還沒寫進資料庫(沒網路,或 Firebase 規則還沒更新到 v11),之後連上會自動補寫。' : ''; }
+function parcelLastSet(ok, msg){ try{ localStorage.setItem('jeidi_parcel_last_v1', JSON.stringify({t: Date.now(), ok: ok, msg: String(msg).slice(0, 200)})); }catch(e){} }
+function parcelLastTxt(){ try{ const o = JSON.parse(localStorage.getItem('jeidi_parcel_last_v1') || 'null'); if(!o) return '這台電腦還沒有寫入過郵費單明細。'; const d = new Date(o.t); return '這台電腦最近一次寫入(' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '):' + (o.ok ? '成功,' : '<b style="color:var(--warn);">失敗,</b>') + escapeHtml(o.msg); }catch(e){ return ''; } }
+function feeParcelsNote(){ const n = parcelQueueLoad().length; return parcelLastTxt() + ' ' + (n ? '⚠ 有 ' + n + ' 筆郵費單明細還沒寫進資料庫(沒網路,或 Firebase 規則還沒更新到 v11),之後連上會自動補寫。' : ''); }
 // 補寫過去的:從「確認完成揀貨」的紀錄(order_history)找走郵局的訂單,用現在的重量表算重量和郵資;已經有明細的(實際照執據寫的)不蓋掉。交寄日期用確認日的下一個上班日估算
 async function parcelBackfill(){
   const out = document.getElementById('parcelBackfillNote'), say = (h) => { if(out) out.innerHTML = h; };
@@ -10167,8 +10169,9 @@ async function parcelBackfill(){
       list.push({oid: x.orderId, ch: x.channel || 'line', date: ymd(bizNext(new Date(x.date + 'T12:00:00'))), g: g, fee: fee, src: 'backfill'});
     });
     if(list.length) await parcelWriteNow(list);
+    parcelLastSet(true, '補寫 ' + list.length + ' 筆');
     say('✅ 補寫了 <b>' + list.length + '</b> 筆(原本就有的 ' + skipHave + ' 筆不動' + (noW ? ';' + noW + ' 筆缺重量略過' : '') + (tooHeavy ? ';' + tooHeavy + ' 筆超過 1 公斤略過' : '') + ')。重量用現在的重量表算、交寄日期是估的(確認日的下一個上班日),所以跟當時真正的執據可能有出入。試算表要等同步程式下次執行(或手動執行 syncAll)才會看到。');
-  }catch(e){ say('<span style="color:var(--warn);">補寫失敗:' + escapeHtml(e.message || String(e)) + '(通常是 Firebase 規則還沒更新到 v11)</span>'); }
+  }catch(e){ parcelLastSet(false, '補寫:' + (e && e.message ? e.message : String(e))); say('<span style="color:var(--warn);">補寫失敗:' + escapeHtml(e.message || String(e)) + '(通常是 Firebase 規則還沒更新到 v11)</span>'); }
 }
 function feeStatsOpen(){ switchPage(7); }
 function feeStatsShift(d){ const [y, m] = feeStatsMonth.split('-').map(Number), t = new Date(y, m - 1 + d, 1); feeStatsMonth = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); feeStatsRender(); }
